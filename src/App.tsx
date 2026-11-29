@@ -1818,6 +1818,153 @@ export default function App() {
     }, 4000);
   }, []);
 
+  // ============================================================================
+  // ANTI-SCREENSHOT & SCREEN-CAPTURE SECURITY GUARD
+  // ============================================================================
+  const [isScreenshotShieldActive, setIsScreenshotShieldActive] = useState(false);
+  const [screenshotWarningReason, setScreenshotWarningReason] = useState<string>(
+    'স্ক্রিনশট এবং স্ক্রিন ক্যাপচার এই ওয়েবসাইটে সম্পূর্ণ নিষিদ্ধ!'
+  );
+
+  useEffect(() => {
+    const clearClipboardImage = () => {
+      try {
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          navigator.clipboard.writeText('Screenshot Restricted — Active Tutors Security Guard');
+        }
+      } catch {
+        // ignore clipboard permission errors
+      }
+    };
+
+    const activateShield = (reason: string, autoHideMs?: number) => {
+      setScreenshotWarningReason(reason);
+      setIsScreenshotShieldActive(true);
+      clearClipboardImage();
+      if (autoHideMs) {
+        setTimeout(() => {
+          if (document.hasFocus()) {
+            setIsScreenshotShieldActive(false);
+          }
+        }, autoHideMs);
+      }
+    };
+
+    const handleKeyDown = (e: KeyboardEvent) => {
+      const key = e.key?.toLowerCase() || '';
+
+      // 1. PrintScreen key
+      if (e.key === 'PrintScreen' || e.keyCode === 44) {
+        e.preventDefault();
+        e.stopPropagation();
+        activateShield('PrintScreen স্ক্রিনশট নেওয়া সম্পূর্ণ নিষিদ্ধ!', 3500);
+        triggerToast('🔒 স্ক্রিনশট নেওয়া নিষিদ্ধ (Screenshot Blocked)!');
+        return;
+      }
+
+      // 2. Windows Snipping Tool (Win + Shift + S) or Mac Screenshot (Cmd + Shift + 3/4/5)
+      if (
+        (e.metaKey && e.shiftKey && ['s', '3', '4', '5'].includes(key)) ||
+        (e.ctrlKey && e.shiftKey && key === 's')
+      ) {
+        e.preventDefault();
+        e.stopPropagation();
+        activateShield('Snipping Tool / স্ক্রিনশট শর্টকাট ব্লক করা হয়েছে!', 4000);
+        triggerToast('🔒 স্ক্রিনশট শর্টকাট ব্লক করা হয়েছে!');
+        return;
+      }
+
+      // 3. Meta/Windows key or Alt+PrintScreen pre-emptive shield
+      if (e.key === 'Meta' || e.key === 'OS') {
+        activateShield('সিকিউরিটি গার্ড সক্রিয়: স্ক্রিনশট নেওয়া যাবে না।', 2000);
+        return;
+      }
+
+      // 4. Print (Ctrl/Cmd + P) or Save Page (Ctrl/Cmd + S)
+      if ((e.ctrlKey || e.metaKey) && (key === 'p' || key === 's')) {
+        e.preventDefault();
+        e.stopPropagation();
+        activateShield('পেজ প্রিন্ট বা সেভ করা সম্পূর্ণ নিষিদ্ধ!', 3000);
+        triggerToast('🔒 প্রিন্ট এবং সেভ অপশন ব্লক করা হয়েছে!');
+        return;
+      }
+
+      // 5. DevTools / View Source (F12, Ctrl+Shift+I/J/C, Ctrl+U)
+      if (
+        e.key === 'F12' ||
+        ((e.ctrlKey || e.metaKey) && e.shiftKey && ['i', 'j', 'c'].includes(key)) ||
+        ((e.ctrlKey || e.metaKey) && key === 'u')
+      ) {
+        e.preventDefault();
+        e.stopPropagation();
+        triggerToast('🔒 সিকিউরিটি গার্ড: ইন্সপেক্ট মোড বন্ধ রয়েছে!');
+      }
+    };
+
+    const handleKeyUp = (e: KeyboardEvent) => {
+      if (e.key === 'PrintScreen' || e.keyCode === 44) {
+        e.preventDefault();
+        activateShield('PrintScreen স্ক্রিনশট নেওয়া সম্পূর্ণ নিষিদ্ধ!', 3500);
+        triggerToast('🔒 স্ক্রিনশট নেওয়া নিষিদ্ধ (Screenshot Blocked)!');
+      }
+    };
+
+    // When Snipping Tool, Lightshot, or Mobile Screenshot overlay opens, window loses focus
+    const handleWindowBlur = () => {
+      activateShield(
+        'স্ক্রিনশট ও স্ক্রিন রেকর্ডিং প্রতিরোধে পেজটি লক করা হয়েছে। পেজে ক্লিক করে কাজ চালিয়ে যান।'
+      );
+    };
+
+    const handleWindowFocus = () => {
+      setIsScreenshotShieldActive(false);
+    };
+
+    const handleVisibilityChange = () => {
+      if (document.hidden) {
+        activateShield('স্ক্রিনশট সুরক্ষা গার্ড সক্রিয় রয়েছে।');
+      } else if (document.hasFocus()) {
+        setIsScreenshotShieldActive(false);
+      }
+    };
+
+    const handleContextMenu = (e: MouseEvent) => {
+      e.preventDefault();
+      triggerToast('🔒 রাইট-ক্লিক এবং স্ক্রিনশট নেওয়া নিষিদ্ধ!');
+    };
+
+    const handleCopy = (e: ClipboardEvent) => {
+      const target = e.target as HTMLElement | null;
+      const isInput =
+        target &&
+        (target.tagName === 'INPUT' ||
+          target.tagName === 'TEXTAREA' ||
+          target.isContentEditable);
+      if (!isInput) {
+        e.preventDefault();
+        triggerToast('🔒 ডাটা কপি বা স্ক্রিনশট নেওয়া নিষিদ্ধ!');
+      }
+    };
+
+    window.addEventListener('keydown', handleKeyDown, true);
+    window.addEventListener('keyup', handleKeyUp, true);
+    window.addEventListener('blur', handleWindowBlur);
+    window.addEventListener('focus', handleWindowFocus);
+    document.addEventListener('visibilitychange', handleVisibilityChange);
+    document.addEventListener('contextmenu', handleContextMenu);
+    document.addEventListener('copy', handleCopy);
+
+    return () => {
+      window.removeEventListener('keydown', handleKeyDown, true);
+      window.removeEventListener('keyup', handleKeyUp, true);
+      window.removeEventListener('blur', handleWindowBlur);
+      window.removeEventListener('focus', handleWindowFocus);
+      document.removeEventListener('visibilitychange', handleVisibilityChange);
+      document.removeEventListener('contextmenu', handleContextMenu);
+      document.removeEventListener('copy', handleCopy);
+    };
+  }, [triggerToast]);
+
   // Configurations
   const [supabaseConfig, setSupabaseConfig] = useState(() => {
     try {
@@ -3915,7 +4062,36 @@ export default function App() {
   const isLaptopView = deviceMode === 'laptop';
 
   return (
-    <div className="min-h-[100dvh] w-full max-w-full overflow-x-hidden flex flex-col bg-slate-50">
+    <div
+      onContextMenu={(e) => e.preventDefault()}
+      className="min-h-[100dvh] w-full max-w-full overflow-x-hidden flex flex-col bg-slate-50 select-none relative"
+    >
+      {/* ==================================================================== */}
+      {/* ANTI-SCREENSHOT & PRIVACY BLACKOUT SHIELD                            */}
+      {/* ==================================================================== */}
+      {isScreenshotShieldActive && (
+        <div
+          onClick={() => setIsScreenshotShieldActive(false)}
+          onMouseEnter={() => {
+            if (document.hasFocus()) setIsScreenshotShieldActive(false);
+          }}
+          className="fixed inset-0 z-[9999] bg-slate-950/98 backdrop-blur-2xl flex flex-col items-center justify-center p-6 text-center text-white cursor-pointer select-none"
+        >
+          <div className="h-16 w-16 rounded-3xl bg-rose-500/20 border border-rose-500/40 text-rose-400 flex items-center justify-center mb-4 shadow-2xl">
+            <Icon name="lock" size={32} />
+          </div>
+          <h2 className="text-lg sm:text-xl font-black tracking-tight text-white">
+            🔒 Screenshot &amp; Screen Capture Protected
+          </h2>
+          <p className="text-xs sm:text-sm text-slate-300 font-semibold mt-2 max-w-md">
+            {screenshotWarningReason}
+          </p>
+          <span className="mt-5 px-5 py-2.5 rounded-full bg-emerald-500 text-slate-950 text-xs font-extrabold shadow-lg">
+            পেজে ফিরে যেতে এখানে ক্লিক করুন (Click to Resume)
+          </span>
+        </div>
+      )}
+
       {/* ==================================================================== */}
       {/* AUTO-DETECTED RESPONSIVE CONTAINER (MOBILE • TABLET • LAPTOP)        */}
       {/* ==================================================================== */}
