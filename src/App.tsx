@@ -6,8 +6,8 @@ import { createClient, SupabaseClient } from '@supabase/supabase-js';
 // ============================================================================
 const HARDCODED_MASTER_CONFIG = {
   supabase: {
-    url: 'https://rsxxubotacnavyxagilf.supabase.co',
-    anonKey: 'sb_publishable_mdGwUhlpN0_G0aIlgRG8PA_NGWhUYd1',
+    url: 'https://wfboqxhmxuwzkvippypy.supabase.co',
+    anonKey: 'sb_publishable_JHpq27hHdfDFq7kGykDTgA_-E7nEBUE',
     tableName: 'tutors',
     requestsTableName: 'guardian_requests',
     paymentsTableName: 'payments_ledger',
@@ -1968,7 +1968,8 @@ export default function App() {
   // Configurations
   const [supabaseConfig, setSupabaseConfig] = useState(() => {
     try {
-      const saved = JSON.parse(localStorage.getItem('at_supabase_cfg_v5') || '{}');
+      localStorage.removeItem('at_supabase_cfg_v5');
+      const saved = JSON.parse(localStorage.getItem('at_supabase_cfg_v6') || '{}');
       const reqTbl =
         !saved.requestsTableName || saved.requestsTableName === 'tuition_requests'
           ? HARDCODED_MASTER_CONFIG.supabase.requestsTableName
@@ -1983,6 +1984,9 @@ export default function App() {
         tableName: saved.tableName || HARDCODED_MASTER_CONFIG.supabase.tableName,
         requestsTableName: reqTbl,
         paymentsTableName: payTbl,
+        assignedTeachersTableName:
+          saved.assignedTeachersTableName ||
+          HARDCODED_MASTER_CONFIG.supabase.assignedTeachersTableName,
       };
     } catch {
       return HARDCODED_MASTER_CONFIG.supabase;
@@ -7033,7 +7037,7 @@ export default function App() {
                       onChange={(e) => {
                         const updated = { ...supabaseConfig, url: e.target.value };
                         setSupabaseConfig(updated);
-                        localStorage.setItem('at_supabase_cfg_v5', JSON.stringify(updated));
+                        localStorage.setItem('at_supabase_cfg_v6', JSON.stringify(updated));
                       }}
                       className="w-full p-2.5 bg-slate-50 border border-slate-200 rounded-xl font-mono disabled:opacity-60"
                     />
@@ -7049,7 +7053,7 @@ export default function App() {
                       onChange={(e) => {
                         const updated = { ...supabaseConfig, anonKey: e.target.value };
                         setSupabaseConfig(updated);
-                        localStorage.setItem('at_supabase_cfg_v5', JSON.stringify(updated));
+                        localStorage.setItem('at_supabase_cfg_v6', JSON.stringify(updated));
                       }}
                       className="w-full p-2.5 bg-slate-50 border border-slate-200 rounded-xl font-mono disabled:opacity-60"
                     />
