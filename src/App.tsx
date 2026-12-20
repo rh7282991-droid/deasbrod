@@ -238,6 +238,12 @@ const Icon = ({
         <path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2" />
       </>
     ),
+    edit: (
+      <>
+        <path d="M12 20h9" />
+        <path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4Z" />
+      </>
+    ),
     userPlus: (
       <>
         <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2" />
@@ -1945,6 +1951,7 @@ export default function App() {
   // ============================================================================
   const [tuitionRequests, setTuitionRequests] = useState<TuitionRequest[]>([]);
   const [addRequestModalOpen, setAddRequestModalOpen] = useState(false);
+  const [editingRequestId, setEditingRequestId] = useState<number | string | null>(null);
   const initialRequestForm = {
     code: `AT${Math.floor(1000 + Math.random() * 9000)}`,
     studentName: '',
@@ -2876,7 +2883,46 @@ export default function App() {
     fetchPaymentsFromSupabase,
   ]);
 
-  // Add Manual Request Handler (Saves all Guardian Requirements directly to Supabase guardian_requests)
+  // Open Edit Request Modal (pre-fills existing Guardian Request data)
+  const handleOpenEditRequestModal = (req: TuitionRequest) => {
+    const salBounds = parseSalaryRangeBounds(req.salary, 0);
+    const budgetCap =
+      req.salaryBudgetCap && req.salaryBudgetCap < 25000
+        ? req.salaryBudgetCap
+        : salBounds.hasSalary
+        ? salBounds.max
+        : 25000;
+    const reqAreas =
+      req.areas && req.areas.length > 0
+        ? [...req.areas]
+        : req.location && req.location !== 'Dhanmondi (General)'
+        ? ensureArray(req.location)
+        : [];
+    setEditingRequestId(req.id);
+    setNewRequestForm({
+      code: req.code || String(req.id),
+      studentName: req.studentName || '',
+      guardianName: req.guardianName || '',
+      className: req.className || 'Class 9',
+      educationMedium: req.educationMedium || 'Any',
+      subjects: Array.isArray(req.subjects) ? [...req.subjects] : [],
+      preferredGender: req.preferredGender || 'Any',
+      preferredVarsity: req.preferredVarsity || 'All Universities',
+      preferredDepartment: req.preferredDepartment || 'All Departments',
+      areas: reqAreas,
+      location: '',
+      salaryBudgetCap: budgetCap,
+      salary: req.salary || 'Negotiable',
+      tuitionType: req.tuitionType || 'Home Tuition',
+      preferredDays: req.preferredDays || '4 Days/Week',
+      schedule: req.schedule || '4 Days/Week (Any)',
+      contact: req.contact && req.contact !== 'Not Provided' ? req.contact : '',
+      notes: req.notes && req.notes !== '""' ? req.notes : '',
+    });
+    setAddRequestModalOpen(true);
+  };
+
+  // Add or Update Manual Request Handler (Saves all Guardian Requirements directly to Supabase guardian_requests)
   const handleAddManualRequest = async () => {
     if (!newRequestForm.studentName.trim() && !newRequestForm.guardianName.trim()) {
       triggerToast('Student বা Guardian এর নাম লিখুন!');
@@ -2960,6 +3006,8 @@ export default function App() {
       note: noteWithEdu,
     };
 
+    const isEditing = editingRequestId !== null;
+    const oldId = isEditing ? String(editingRequestId) : null;
     const client = getSupabaseClient();
     if (client) {
       const { error } = await client
@@ -2969,17 +3017,29 @@ export default function App() {
         triggerToast(`Supabase Save Error: ${error.message}`);
         return;
       }
+      if (isEditing && oldId && oldId !== reqCode) {
+        await client.from(supabaseConfig.requestsTableName).delete().eq('id', oldId);
+      }
       await fetchRequestsFromSupabase(true);
+    } else if (isEditing) {
+      setTuitionRequests((prev) =>
+        prev.map((r) => (r.id === editingRequestId || r.code === oldId ? item : r))
+      );
     } else {
       setTuitionRequests((prev) => [item, ...prev]);
     }
 
+    setEditingRequestId(null);
     setNewRequestForm({
       ...initialRequestForm,
       code: `AT${Math.floor(1000 + Math.random() * 9000)}`,
     });
     setAddRequestModalOpen(false);
-    triggerToast('নতুন গার্ডিয়ান রিকোয়েস্ট সুপাবেসে সংরক্ষিত হয়েছে!');
+    triggerToast(
+      isEditing
+        ? 'গার্ডিয়ান রিকোয়েস্ট আপডেট হয়েছে!'
+        : 'নতুন গার্ডিয়ান রিকোয়েস্ট সুপাবেসে সংরক্ষিত হয়েছে!'
+    );
   };
 
   // Delete Request Handler (Deletes directly from Supabase guardian_requests)
@@ -4497,7 +4557,14 @@ export default function App() {
 
                 {isMobileView && (
                   <button
-                    onClick={() => setAddRequestModalOpen(true)}
+                    onClick={() => {
+                      setEditingRequestId(null);
+                      setNewRequestForm({
+                        ...initialRequestForm,
+                        code: `AT${Math.floor(1000 + Math.random() * 9000)}`,
+                      });
+                      setAddRequestModalOpen(true);
+                    }}
                     className="px-3 py-1.5 text-xs font-bold bg-indigo-600 text-white rounded-full flex items-center gap-1.5 transition"
                   >
                     <Icon name="userPlus" size={13} />
@@ -4533,7 +4600,14 @@ export default function App() {
 
                 {!isMobileView && (
                   <button
-                    onClick={() => setAddRequestModalOpen(true)}
+                    onClick={() => {
+                      setEditingRequestId(null);
+                      setNewRequestForm({
+                        ...initialRequestForm,
+                        code: `AT${Math.floor(1000 + Math.random() * 9000)}`,
+                      });
+                      setAddRequestModalOpen(true);
+                    }}
                     className="px-3.5 py-1.5 text-xs font-bold bg-indigo-50 hover:bg-indigo-100 text-indigo-700 border border-indigo-200 rounded-full flex items-center gap-1.5 transition"
                   >
                     <Icon name="userPlus" size={14} />
@@ -5580,9 +5654,9 @@ export default function App() {
 
           {/* TAB: GUARDIAN REQUESTS */}
           {activeTab === 'requests' && (
-            <div className={`flex-1 ${isMobileView ? '' : 'overflow-y-auto'} p-3 sm:p-5 space-y-4`}>
+            <div className={`flex-1 ${isMobileView ? '' : 'overflow-y-auto'} p-3 sm:p-4 space-y-2.5`}>
               {filteredRequests.length === 0 ? (
-                <div className="bg-white rounded-3xl border border-slate-200/90 p-10 text-center max-w-5xl">
+                <div className="bg-white rounded-2xl border border-slate-200/90 p-8 text-center max-w-4xl">
                   <p className="text-sm font-extrabold text-slate-700">No requests found</p>
                   <p className="text-xs text-slate-400 mt-1">
                     Click &quot;Add Request&quot; to create and save a new guardian request in Supabase.
@@ -5592,41 +5666,49 @@ export default function App() {
                 filteredRequests.map((req) => (
                   <div
                     key={req.id}
-                    className="bg-white rounded-3xl border border-slate-200/90 p-4 sm:p-6 shadow-sm space-y-4 max-w-5xl"
+                    className="bg-white rounded-2xl border border-slate-200/90 p-3 sm:p-4 shadow-sm space-y-2.5 max-w-4xl"
                   >
                     <div className="flex flex-wrap items-center justify-between gap-2">
-                      <div className="flex flex-wrap items-center gap-2">
-                        <span className="px-3 py-1 rounded-full bg-slate-900 text-white text-xs font-extrabold">
+                      <div className="flex flex-wrap items-center gap-1.5">
+                        <span className="px-2.5 py-0.5 rounded-full bg-slate-900 text-white text-[11px] font-extrabold">
                           {req.code}
                         </span>
-                        <h3 className="font-extrabold text-sm sm:text-base text-slate-900">
+                        <h3 className="font-extrabold text-sm text-slate-900">
                           {req.studentName}
                         </h3>
-                        <span className="text-xs text-slate-400 font-medium">
+                        <span className="text-[11px] text-slate-400 font-medium">
                           • Guardian: {req.guardianName}
                         </span>
                       </div>
 
-                      <div className="flex items-center gap-2">
+                      <div className="flex items-center gap-1.5">
                         {req.preferredGender && req.preferredGender !== 'Any' && (
-                          <span className="px-2.5 py-1 rounded-xl bg-sky-50 text-sky-700 border border-sky-200 text-xs font-extrabold">
+                          <span className="px-2 py-0.5 rounded-lg bg-sky-50 text-sky-700 border border-sky-200 text-[11px] font-extrabold">
                             {req.preferredGender} Tutor
                           </span>
                         )}
                         {req.tuitionType && req.tuitionType !== 'Any' && (
-                          <span className="px-2.5 py-1 rounded-xl bg-indigo-50 text-indigo-700 border border-indigo-200 text-xs font-extrabold">
+                          <span className="px-2 py-0.5 rounded-lg bg-indigo-50 text-indigo-700 border border-indigo-200 text-[11px] font-extrabold">
                             {req.tuitionType}
                           </span>
                         )}
-                        <span className="px-3 py-1 rounded-xl bg-emerald-50 text-emerald-700 border border-emerald-200 text-xs font-extrabold">
+                        <span className="px-2.5 py-0.5 rounded-lg bg-emerald-50 text-emerald-700 border border-emerald-200 text-[11px] font-extrabold">
                           {req.salary || 'Negotiable'}
                         </span>
                         <button
+                          type="button"
+                          onClick={() => handleOpenEditRequestModal(req)}
+                          title="Edit Request"
+                          className="p-1.5 rounded-lg text-slate-500 hover:text-indigo-600 hover:bg-indigo-50 transition"
+                        >
+                          <Icon name="edit" size={14} />
+                        </button>
+                        <button
                           onClick={() => handleDeleteRequest(req.id)}
                           title="Delete Request from Supabase"
-                          className="p-1.5 rounded-xl text-slate-400 hover:text-rose-600 hover:bg-rose-50 transition"
+                          className="p-1.5 rounded-lg text-slate-400 hover:text-rose-600 hover:bg-rose-50 transition"
                         >
-                          <Icon name="trash" size={16} />
+                          <Icon name="trash" size={14} />
                         </button>
                       </div>
                     </div>
@@ -5634,59 +5716,59 @@ export default function App() {
                     <div
                       className={`grid ${
                         isMobileView ? 'grid-cols-2' : 'grid-cols-5'
-                      } gap-3 bg-slate-50/80 p-3.5 rounded-2xl border border-slate-100 text-xs`}
+                      } gap-2 bg-slate-50/80 px-3 py-2 rounded-xl border border-slate-100 text-xs`}
                     >
                       <div>
-                        <span className="text-[11px] text-slate-400 font-semibold block">
+                        <span className="text-[10px] text-slate-400 font-semibold block">
                           Class / Grade
                         </span>
-                        <span className="font-extrabold text-slate-900 text-xs sm:text-sm">
+                        <span className="font-extrabold text-slate-900 text-xs leading-snug">
                           {req.className}
                         </span>
                       </div>
                       <div>
-                        <span className="text-[11px] text-slate-400 font-semibold block">
+                        <span className="text-[10px] text-slate-400 font-semibold block">
                           Tuition Area(s)
                         </span>
-                        <span className="font-extrabold text-slate-900 text-xs sm:text-sm">
+                        <span className="font-extrabold text-slate-900 text-xs leading-snug">
                           {req.location}
                         </span>
                       </div>
                       <div>
-                        <span className="text-[11px] text-slate-400 font-semibold block">
+                        <span className="text-[10px] text-slate-400 font-semibold block">
                           Preferred Varsity
                         </span>
-                        <span className="font-extrabold text-slate-900 text-xs sm:text-sm">
+                        <span className="font-extrabold text-slate-900 text-xs leading-snug">
                           {req.preferredVarsity}
                         </span>
                       </div>
                       <div>
-                        <span className="text-[11px] text-slate-400 font-semibold block">
+                        <span className="text-[10px] text-slate-400 font-semibold block">
                           Department
                         </span>
-                        <span className="font-extrabold text-slate-900 text-xs sm:text-sm">
+                        <span className="font-extrabold text-slate-900 text-xs leading-snug">
                           {req.preferredDepartment || 'All Departments'}
                         </span>
                       </div>
                       <div>
-                        <span className="text-[11px] text-slate-400 font-semibold block">
+                        <span className="text-[10px] text-slate-400 font-semibold block">
                           Schedule &amp; Gender
                         </span>
-                        <span className="font-extrabold text-slate-900 text-xs sm:text-sm">
+                        <span className="font-extrabold text-slate-900 text-xs leading-snug">
                           {req.schedule}
                         </span>
                       </div>
                     </div>
 
                     {req.subjects && req.subjects.length > 0 && (
-                      <div className="flex flex-wrap items-center gap-1.5 px-1">
-                        <span className="text-[11px] font-bold text-slate-400 mr-1">
+                      <div className="flex flex-wrap items-center gap-1 px-0.5">
+                        <span className="text-[10px] font-bold text-slate-400 mr-1">
                           Subjects:
                         </span>
                         {req.subjects.map((subj) => (
                           <span
                             key={subj}
-                            className="px-2.5 py-0.5 rounded-full bg-emerald-50 border border-emerald-200 text-emerald-700 text-[11px] font-bold"
+                            className="px-2 py-0.5 rounded-full bg-emerald-50 border border-emerald-200 text-emerald-700 text-[10px] font-bold"
                           >
                             {subj}
                           </span>
@@ -5694,10 +5776,10 @@ export default function App() {
                       </div>
                     )}
 
-                    <div className="text-xs text-slate-500 font-medium px-1">{req.notes || '""'}</div>
+                    <div className="text-[11px] text-slate-500 font-medium px-0.5">{req.notes || '""'}</div>
 
-                    <div className="pt-3 border-t border-slate-100 flex flex-wrap items-center justify-between gap-2">
-                      <span className="text-xs font-mono text-slate-600">Contact: {req.contact}</span>
+                    <div className="pt-2 border-t border-slate-100 flex flex-wrap items-center justify-between gap-2">
+                      <span className="text-[11px] font-mono text-slate-600">Contact: {req.contact}</span>
                       <button
                         onClick={() => {
                           handleMatchFromRequest(req);
@@ -5705,9 +5787,9 @@ export default function App() {
                         }}
                         className={`${
                           isMobileView ? 'w-full' : 'w-auto'
-                        } justify-center px-5 py-2.5 rounded-full bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-extrabold flex items-center gap-2 shadow-sm transition`}
+                        } justify-center px-4 py-1.5 rounded-full bg-emerald-600 hover:bg-emerald-700 text-white text-[11px] font-extrabold flex items-center gap-1.5 shadow-sm transition`}
                       >
-                        <Icon name="compass" size={15} />
+                        <Icon name="compass" size={13} />
                         <span>Match Tutors Now</span>
                       </button>
                     </div>
@@ -7570,13 +7652,18 @@ export default function App() {
           <div className="bg-white rounded-2xl max-w-2xl w-full max-h-[92vh] shadow-2xl border border-slate-200 flex flex-col overflow-hidden">
             <div className="p-5 bg-slate-900 text-white flex items-center justify-between">
               <div>
-                <h3 className="font-bold text-base">Add Manual Guardian Request</h3>
+                <h3 className="font-bold text-base">
+                  {editingRequestId !== null ? 'Edit Guardian Request' : 'Add Manual Guardian Request'}
+                </h3>
                 <p className="text-[11px] text-emerald-400 font-medium">
                   গার্ডিয়ানের সকল রিকোয়ারমেন্ট পূরণ করে সুপাবেসে সেভ করুন
                 </p>
               </div>
               <button
-                onClick={() => setAddRequestModalOpen(false)}
+                onClick={() => {
+                  setAddRequestModalOpen(false);
+                  setEditingRequestId(null);
+                }}
                 className="text-slate-400 hover:text-white"
               >
                 <Icon name="x" size={18} />
@@ -8057,7 +8144,10 @@ export default function App() {
 
             <div className="p-4 border-t border-slate-100 bg-slate-50 flex justify-end gap-2">
               <button
-                onClick={() => setAddRequestModalOpen(false)}
+                onClick={() => {
+                  setAddRequestModalOpen(false);
+                  setEditingRequestId(null);
+                }}
                 className="px-4 py-2 rounded-xl text-xs font-semibold text-slate-600"
               >
                 Cancel
@@ -8066,7 +8156,7 @@ export default function App() {
                 onClick={handleAddManualRequest}
                 className="px-5 py-2 bg-indigo-600 hover:bg-indigo-700 text-white rounded-xl text-xs font-bold"
               >
-                Save Request
+                {editingRequestId !== null ? 'Update Request' : 'Save Request'}
               </button>
             </div>
           </div>
