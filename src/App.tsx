@@ -1128,7 +1128,10 @@ const cleanTutorName = (rawName: unknown): string => {
 // Canonical Area Dictionary (merges spelling variations, case differences, and Bangla/English duplicates)
 const CANONICAL_AREA_MAP: Array<{ canonical: string; aliases: string[] }> = [
   { canonical: 'Dhanmondi', aliases: ['dhanmondi', 'danmondi', 'dhanmondhi', 'ধানমন্ডি', 'ধানমণ্ডি'] },
-  { canonical: 'Azimpur', aliases: ['azimpur', 'ajimpur', 'azimour', 'ajimpor', 'azimupur', 'আজিমপুর'] },
+  {
+    canonical: 'Azimpur',
+    aliases: ['azimpur', 'ajimpur', 'azimour', 'ajimpor', 'azimupur', 'azimpu', 'azimur', 'আজিমপুর', 'আজীমপুর'],
+  },
   {
     canonical: 'Mohammadpur',
     aliases: ['mohammadpur', 'muhammadpur', 'mohammodpur', 'mohamad pur', 'mohommudpur', 'মোহাম্মদপুর'],
@@ -1137,12 +1140,12 @@ const CANONICAL_AREA_MAP: Array<{ canonical: string; aliases: string[] }> = [
   { canonical: 'Hazaribagh', aliases: ['hazaribagh', 'hazaribag', 'হাজারীবাগ', 'হাজারিবাগ'] },
   {
     canonical: 'Zigatola',
-    aliases: ['zigatola', 'jigatola', 'zigatala', 'jigatala', 'zigata', 'জিগাতলা'],
+    aliases: ['zigatola', 'jigatola', 'zigatala', 'jigatala', 'jigatoli', 'zigata', 'জিগাতলা'],
   },
   { canonical: 'Kalabagan', aliases: ['kalabagan', 'kolabagan', 'kolabagam', 'কলাবাগান'] },
   {
     canonical: 'BDR / Pilkhana',
-    aliases: ['bdr', 'bdr gate', 'pilkhana', 'বিডিআর', 'বিডিয়ার', 'পিলখানা'],
+    aliases: ['bdr', 'bdr gate', 'pilkhana', 'বিডিআর', 'বিডিআার', 'বিডিয়ার', 'পিলখানা'],
   },
   { canonical: 'New Market', aliases: ['new market', 'newmarket', 'নিউমার্কেট', 'নিউ মার্কেট'] },
   { canonical: 'Nilkhet', aliases: ['nilkhet', 'নীলক্ষেত'] },
@@ -1193,7 +1196,10 @@ const CANONICAL_AREA_MAP: Array<{ canonical: string; aliases: string[] }> = [
   },
   { canonical: 'Malibagh', aliases: ['malibagh', 'malibag', 'মালিবাগ'] },
   { canonical: 'Mouchak', aliases: ['mouchak', 'মৌচাক'] },
-  { canonical: 'Siddheswari', aliases: ['siddheswari', 'siddeshwari', 'siddhswari', 'সিদ্ধেশ্বরী'] },
+  {
+    canonical: 'Siddheswari',
+    aliases: ['siddheswari', 'siddeshwari', 'siddhswari', 'shiddheswari', 'shidheswari', 'shiddheshori', 'সিদ্ধেশ্বরী'],
+  },
   { canonical: 'Shantibagh', aliases: ['shantibagh', 'shantibag', 'শান্তিবাগ'] },
   { canonical: 'Rampura', aliases: ['rampura', 'রামপুরা'] },
   {
@@ -1202,7 +1208,7 @@ const CANONICAL_AREA_MAP: Array<{ canonical: string; aliases: string[] }> = [
   },
   {
     canonical: 'Mogbazar',
-    aliases: ['mogbazar', 'moghbazar', 'magbazar', 'mohbazar', 'মগবাজার'],
+    aliases: ['mogbazar', 'moghbazar', 'moghbazer', 'mogbajar', 'magbazar', 'mohbazar', 'মাগিবাগ', 'মগবাজার'],
   },
   { canonical: 'Eskaton', aliases: ['eskaton', 'ইস্কাটন'] },
   { canonical: 'Bailey Road', aliases: ['bailey road', 'baily road', 'বেইলি রোড'] },
@@ -1213,7 +1219,7 @@ const CANONICAL_AREA_MAP: Array<{ canonical: string; aliases: string[] }> = [
   { canonical: 'Kakrail', aliases: ['kakrail', 'কাকরাইল'] },
   { canonical: 'Fakirapool', aliases: ['fakirapool', 'ফকিরাপুল'] },
   { canonical: 'Dilkusha', aliases: ['dilkusha', 'দিলকুশা'] },
-  { canonical: 'Wari', aliases: ['wari', 'ওয়ারী', 'ওয়ারী', 'ওয়ারি'] },
+  { canonical: 'Wari', aliases: ['wari', 'ওয়ারী', 'ওয়ারি', 'ওয়ারী', 'ওয়ারি'] },
   {
     canonical: 'Tikatuli',
     aliases: ['tikatuli', 'tikatuly', 'tikatoli', 'tikatuky', 'টিকাটুলি'],
@@ -1222,7 +1228,10 @@ const CANONICAL_AREA_MAP: Array<{ canonical: string; aliases: string[] }> = [
   { canonical: 'Golapbagh', aliases: ['golapbagh', 'golapbag', 'গোলাপবাগ'] },
   { canonical: 'Maniknagar', aliases: ['maniknagar', 'মানিকনগর'] },
   { canonical: 'Goran', aliases: ['goran', 'গোড়ান'] },
-  { canonical: 'Shahjahanpur', aliases: ['shahjahanpur', 'shajahanpu', 'শাহজাহানপুর'] },
+  {
+    canonical: 'Shahjahanpur',
+    aliases: ['shahjahanpur', 'shajahanpur', 'shajahan pur', 'shajahanpu', 'শাহজাহানপুর'],
+  },
   { canonical: 'Sabujbagh', aliases: ['sabujbagh', 'sobujbagh', 'সবুজবাগ'] },
   {
     canonical: 'Puran Dhaka',
@@ -1234,9 +1243,25 @@ const CANONICAL_AREA_MAP: Array<{ canonical: string; aliases: string[] }> = [
     aliases: ['bangshal', 'bongshal', 'banshal', 'bogsal', 'বংশাল'],
   },
   { canonical: 'Nazira Bazar', aliases: ['nazira bazar', 'nazirabazar', 'নাজিরাবাজার'] },
-  { canonical: 'Bakshi Bazar', aliases: ['bakshi bazar', 'bakshibazar', 'bokshi bazar', 'boxibazar', 'বকশীবাজার'] },
-  { canonical: 'Chankharpool', aliases: ['chankharpool', 'chankharpul', 'চাঁনখারপুল'] },
-  { canonical: 'Chawkbazar', aliases: ['chawkbazar', 'chawk bazar', 'chowkbazar', 'চকবাজার'] },
+  {
+    canonical: 'Bakshi Bazar',
+    aliases: [
+      'bakshi bazar',
+      'bakshibazar',
+      'bakshibazer',
+      'bokshi bazar',
+      'boksi bazer',
+      'boksibazer',
+      'boxibazar',
+      'বকশীবাজার',
+      'বকশিবাজার',
+    ],
+  },
+  { canonical: 'Chankharpool', aliases: ['chankharpool', 'chankharpul', 'চাঁনখারপুল', 'চানখারপুল'] },
+  {
+    canonical: 'Chawkbazar',
+    aliases: ['chawkbazar', 'chawk bazar', 'chowkbazar', 'chowk bazar', 'chok bazer', 'chokbazer', 'চকবাজার'],
+  },
   { canonical: 'Armanitola', aliases: ['armanitola', 'আরমানিটোলা'] },
   { canonical: 'Babu Bazar', aliases: ['babu bazar', 'babubazar', 'বাবুবাজার'] },
   { canonical: 'Begum Bazar', aliases: ['begum bazar', 'বেগম বাজার'] },
@@ -1258,16 +1283,16 @@ const CANONICAL_AREA_MAP: Array<{ canonical: string; aliases: string[] }> = [
     aliases: ['satrauza', 'satrouja', 'satroja', 'satrowza', 'shatrawza', 'shatrowja', 'সতরওজা'],
   },
   { canonical: 'Dayaganj', aliases: ['dayaganj', 'doigonj', 'দয়াগঞ্জ'] },
-  { canonical: 'Dolaipar', aliases: ['dolaipar', 'দোলাইপাড়'] },
+  { canonical: 'Dolaipar', aliases: ['dolaipar', 'dholaipar', 'দোলাইপাড়', 'ধোলাইপাড়'] },
   { canonical: 'Sayedabad', aliases: ['sayedabad', 'saydabad', 'সায়দাবাদ'] },
   {
     canonical: 'Jatrabari',
-    aliases: ['jatrabari', 'jatrabarir', 'যাত্রাবাড়ী', 'যাত্রাবাড়ী'],
+    aliases: ['jatrabari', 'jatrabarir', 'যাত্রাবাড়ী', 'যাত্রাবাড়ী', 'যাত্রাবারি'],
   },
   { canonical: 'Shanir Akhra', aliases: ['shanir akhra', 'shonirakhra', 'sonirakhra', 'শনির আখরা'] },
   { canonical: 'Signboard', aliases: ['signboard', 'sign board', 'সাইনবোর্ডে', 'সাইনবোর্ড'] },
   { canonical: 'Matuail', aliases: ['matuail', 'মাতুয়াইল'] },
-  { canonical: 'Kadamtali', aliases: ['kadamtali', 'kodomtola', 'কদমতলী'] },
+  { canonical: 'Kadamtali', aliases: ['kadamtali', 'kodomtoli', 'kodomtola', 'kadamtala', 'কদমতলী'] },
   { canonical: 'Dania', aliases: ['dania', 'দনিয়া'] },
   { canonical: 'Demra', aliases: ['demra', 'ডেমরা'] },
   { canonical: 'Mugda', aliases: ['mugda', 'mughda', 'মুগদা'] },
@@ -1284,9 +1309,12 @@ const CANONICAL_AREA_MAP: Array<{ canonical: string; aliases: string[] }> = [
   { canonical: 'Hatirpool', aliases: ['hatirpool', 'হাতিরপুল'] },
   { canonical: 'Hatirjheel', aliases: ['hatirjheel', 'hatir jheel', 'হাতিরঝিল'] },
   { canonical: 'Paribagh', aliases: ['paribagh', 'poribagh', 'paribag', 'পরিবাগ'] },
-  { canonical: 'Elephant Road', aliases: ['elephant road', 'elephantroad', 'এলিফ্যান্ট রোড'] },
+  {
+    canonical: 'Elephant Road',
+    aliases: ['elephant road', 'elephantroad', 'এলিফ্যান্ট রোড', 'এ্যালিফেন্ড রোড', 'এলিফেন্ড রোড'],
+  },
   { canonical: 'Science Lab', aliases: ['science lab', 'সাইন্সল্যাব'] },
-  { canonical: 'Katabon', aliases: ['katabon', 'কাঁটাবন'] },
+  { canonical: 'Katabon', aliases: ['katabon', 'কাঁটাবন', 'কাটাবন'] },
   { canonical: 'Kathalbagan', aliases: ['kathalbagan', 'কাঁঠালবাগান'] },
   { canonical: 'Rajabazar', aliases: ['rajabazar', 'raja bazar', 'রাজারবাজার', 'রাজাবাজার'] },
   { canonical: 'Indira Road', aliases: ['indira road', 'ইন্দিরা রোড'] },
@@ -1299,12 +1327,12 @@ const CANONICAL_AREA_MAP: Array<{ canonical: string; aliases: string[] }> = [
   { canonical: 'Dhaka Uddan', aliases: ['dhaka uddan', 'ঢাকা উদ্যান'] },
   { canonical: 'Bosila', aliases: ['bosila', 'boshila', 'bolisa', 'বসিলা'] },
   { canonical: 'Shukrabad', aliases: ['shukrabad', 'sukrabad', 'শুক্রাবাদ'] },
-  { canonical: 'Palashi', aliases: ['palashi', 'polashi', 'পলাশী'] },
+  { canonical: 'Palashi', aliases: ['palashi', 'polashi', 'পলাশী', 'পলাশি'] },
   { canonical: 'Ramna', aliases: ['ramna', 'রমনা'] },
   { canonical: 'Cantonment', aliases: ['cantonment', 'ক্যান্টনমেন্ট'] },
   { canonical: 'Savar', aliases: ['savar', 'সাভার'] },
   { canonical: 'Keraniganj', aliases: ['keraniganj', 'keranigonj', 'কেরানীগঞ্জ'] },
-  { canonical: 'Kamrangirchar', aliases: ['kamrangirchar', 'kamrangichor', 'কামরাঙ্গীরচর'] },
+  { canonical: 'Kamrangirchar', aliases: ['kamrangirchar', 'kamrangichor', 'কামরাঙ্গীরচর', 'কামরাঙ্গিরচর'] },
 ];
 
 const toTitleCase = (str: string): string => {
@@ -1647,10 +1675,20 @@ interface CatalogEntry {
 const UNIVERSITY_CATALOG: CatalogEntry[] = [
   {
     label: 'University of Dhaka (DU)',
-    aliases: ['university of dhaka', 'dhaka university', 'du', 'ঢাকা বিশ্ববিদ্যালয়', 'ঢাকা বিশ্ববিদ্যালয়'],
+    aliases: [
+      'university of dhaka',
+      'dhaka university',
+      'dhaka univarsity',
+      'du',
+      'ঢাকা বিশ্ববিদ্যালয়',
+      'ঢাকা বিশ্ববিদ্যালয়',
+    ],
   },
   { label: 'BUET', aliases: ['buet', 'bangladesh university of engineering'] },
-  { label: 'Jahangirnagar University (JU)', aliases: ['jahangirnagar', 'ju'] },
+  {
+    label: 'Jahangirnagar University (JU)',
+    aliases: ['jahangirnagar', 'ju', 'জাহাঙ্গীরনগর বিশ্ববিদ্যালয়', 'জাহাঙ্গীরনগর বিশ্ববিদ্যালয়', 'জাহাঙ্গীরনগর'],
+  },
   { label: 'Jagannath University (JnU)', aliases: ['jagannath', 'jnu'] },
   {
     label: 'Dhaka Medical College (DMC)',
@@ -1659,6 +1697,7 @@ const UNIVERSITY_CATALOG: CatalogEntry[] = [
   { label: 'North South University (NSU)', aliases: ['nsu', 'north south'] },
   { label: 'BRAC University', aliases: ['brac'] },
   { label: 'East West University (EWU)', aliases: ['ewu', 'east west'] },
+  { label: 'Eastern University', aliases: ['eastern university', 'easternuniversity'] },
   { label: 'Ahsanullah University (AUST)', aliases: ['aust', 'ahsanullah'] },
   { label: 'AIUB', aliases: ['aiub', 'american international', 'auib'] },
   { label: 'Independent University (IUB)', aliases: ['iub', 'independent university'] },
@@ -1674,12 +1713,18 @@ const UNIVERSITY_CATALOG: CatalogEntry[] = [
   { label: 'Central Women’s University (CWU)', aliases: ['cwu', "central woman's university", 'central womens university'] },
   { label: 'University of Scholars', aliases: ['university of scholars', 'ius'] },
   { label: 'Dhaka International University', aliases: ['dhaka international'] },
-  { label: 'Dhaka College', aliases: ['dhaka college', 'dc'] },
+  { label: 'Dhaka College', aliases: ['dhaka college', 'dhaka colleg', 'dc'] },
   { label: 'Eden Mohila College', aliases: ['eden', 'eden mohila', 'eden college'] },
   { label: 'Govt. Titumir College', aliases: ['titumir', 'tc'] },
   { label: 'Kabi Nazrul Govt. College', aliases: ['kabi nazrul', 'kabi nozrul', 'kngc'] },
-  { label: 'Govt. Shaheed Suhrawardy College', aliases: ['suhrawardy', 'gssc'] },
-  { label: 'Begum Badrunnessa Govt. Girls College', aliases: ['badrunnessa', 'bbggc'] },
+  {
+    label: 'Govt. Shaheed Suhrawardy College',
+    aliases: ['suhrawardy', 'gssc', 'শহীদ সোহরাওয়ার্দী', 'শহীদ সোহরাওয়ার্দী', 'সোহরাওয়ার্দী কলেজ'],
+  },
+  {
+    label: 'Begum Badrunnessa Govt. Girls College',
+    aliases: ['badrunnessa', 'bodrunnessa', 'bbggc'],
+  },
   { label: 'Dhaka City College', aliases: ['dhaka city college', 'city college', 'dcc'] },
   { label: 'National University (NU)', aliases: ['national university', 'nu', 'sbpgc'] },
   { label: 'KUET', aliases: ['kuet', 'khulna university of engineering'] },
@@ -1776,12 +1821,13 @@ const matchesCatalogFilter = (
     return false;
   }
 
-  // Prevent false positives when filtering for "University of Dhaka (DU)" on 7-College / affiliated college rows
+  // Prevent false positives when filtering for "University of Dhaka (DU)" on 7-College / affiliated college / central / international rows
   if (selectedLabel === 'University of Dhaka (DU)') {
     if (
-      /\b(dhaka college|eden|titumir|kabi nazrul|kabi nozrul|suhrawardy|badrunnessa|bangla college|city college|7\s*college|7c|affiliated|afflicted|technology unit|du technology)\b/i.test(
+      /\b(dhaka college|dhaka colleg|eden|titumir|kabi nazrul|kabi nozrul|suhrawardy|badrunnessa|bodrunnessa|bangla college|city college|7\s*college|7c|affill?ated|afflicated|afflicted|technology unit|du technology|dhaka central|dhaka international)\b/i.test(
         val
-      )
+      ) ||
+      /সোহরাওয়ার্দী|সোহরাওয়ার্দী/.test(val)
     ) {
       return false;
     }
@@ -1798,22 +1844,224 @@ const matchesCatalogFilter = (
     }
   }
 
+  const valCompact = val.replace(/[^a-z0-9\u0980-\u09FF]/g, '');
   const entry = catalog.find((item) => item.label === selectedLabel);
   if (!entry) {
     const cleanTarget = selectedLabel.toLowerCase().replace(/\s+/g, ' ').trim();
-    return val === cleanTarget || val.includes(cleanTarget);
+    const targetCompact = cleanTarget.replace(/[^a-z0-9\u0980-\u09FF]/g, '');
+    return (
+      val === cleanTarget ||
+      val.includes(cleanTarget) ||
+      (targetCompact.length >= 6 && valCompact.includes(targetCompact))
+    );
   }
   return entry.aliases.some((alias) => {
     const cleanAlias = alias.toLowerCase().replace(/\s+/g, ' ').trim();
-    if (cleanAlias.length <= 4) {
+    if (cleanAlias.length <= 4 && !/[\u0980-\u09FF]/.test(cleanAlias)) {
       const wordRegex = new RegExp(
         `(^|[^a-z])${cleanAlias.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}([^a-z]|$)`,
         'i'
       );
       return wordRegex.test(val);
     }
-    return val.includes(cleanAlias);
+    if (val.includes(cleanAlias)) return true;
+    const aliasCompact = cleanAlias.replace(/[^a-z0-9\u0980-\u09FF]/g, '');
+    return aliasCompact.length >= 8 && valCompact.includes(aliasCompact);
   });
+};
+
+const GENERIC_AREA_WORDS = new Set([
+  'dhaka',
+  'road',
+  'bazar',
+  'bazaar',
+  'area',
+  'sector',
+  'block',
+  'lane',
+  'lean',
+  'avenue',
+  'new',
+  'old',
+  'east',
+  'west',
+  'north',
+  'south',
+  'city',
+  'town',
+  'gate',
+  'mor',
+  'more',
+  'thana',
+  'house',
+  'flat',
+  'holding',
+  'the',
+  'and',
+  'near',
+  'around',
+]);
+
+const matchesAreaTokenInText = (
+  entry: { canonical: string; aliases: string[] },
+  tAreaRaw: string,
+  tutorCanonicalAreas: string[]
+): boolean => {
+  if (tutorCanonicalAreas.includes(entry.canonical.toLowerCase())) {
+    return true;
+  }
+  const allTargets = [entry.canonical.toLowerCase(), ...entry.aliases];
+  return allTargets.some((alias) => {
+    const cleanAlias = alias.toLowerCase().trim();
+    if (!cleanAlias) return false;
+    if (cleanAlias.length <= 4 && !/[\u0980-\u09FF]/.test(cleanAlias)) {
+      const wordRegex = new RegExp(
+        `(^|[^a-z])${cleanAlias.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}([^a-z]|$)`,
+        'i'
+      );
+      return wordRegex.test(tAreaRaw);
+    }
+    return tAreaRaw.includes(cleanAlias);
+  });
+};
+
+const matchesSelectedArea = (
+  tutorCanonicalAreas: string[],
+  tAreaRaw: string,
+  selectedArea: string
+): boolean => {
+  const normSelected = (selectedArea || '').toLowerCase().trim();
+  if (!normSelected) return true;
+  if (tutorCanonicalAreas.includes(normSelected) || tAreaRaw.includes(normSelected)) {
+    return true;
+  }
+  const extracted = extractCanonicalAreasFromPhrase(selectedArea);
+  if (extracted.length > 0) {
+    for (const canon of extracted) {
+      const entry = CANONICAL_AREA_MAP.find(
+        (c) => c.canonical.toLowerCase() === canon.toLowerCase()
+      );
+      if (entry && matchesAreaTokenInText(entry, tAreaRaw, tutorCanonicalAreas)) {
+        return true;
+      }
+      if (tutorCanonicalAreas.includes(canon.toLowerCase()) || tAreaRaw.includes(canon.toLowerCase())) {
+        return true;
+      }
+    }
+  }
+  const rawTokens = normSelected
+    .split(/[\s,/\-()]+/)
+    .map((w) => w.trim())
+    .filter((w) => w.length >= 2);
+  const meaningful = rawTokens.filter((w) => !GENERIC_AREA_WORDS.has(w));
+  const checkTokens = meaningful.length > 0 ? meaningful : rawTokens;
+  if (checkTokens.length === 0) return false;
+  return checkTokens.every((kw) => tAreaRaw.includes(kw));
+};
+
+// Precomputed longest-first alias lists for smart multi-term search bar matching
+const UNIVERSITY_SEARCH_PATTERNS = UNIVERSITY_CATALOG.flatMap((entry) =>
+  [...entry.aliases, entry.label.toLowerCase().replace(/\(.*?\)/g, '').trim()]
+    .filter((a) => a && a.length >= 2)
+    .map((alias) => ({ entry, alias: alias.toLowerCase().trim() }))
+).sort((a, b) => b.alias.length - a.alias.length);
+
+const AREA_SEARCH_PATTERNS = CANONICAL_AREA_MAP.flatMap((entry) =>
+  [entry.canonical.toLowerCase(), ...entry.aliases]
+    .filter((a) => a && a.length >= 2)
+    .map((alias) => ({ entry, alias: alias.toLowerCase().trim() }))
+).sort((a, b) => b.alias.length - a.alias.length);
+
+const matchesTutorSearchQuery = (t: Tutor, rawQuery: string): boolean => {
+  const qOriginal = rawQuery.toLowerCase().replace(/\s+/g, ' ').trim();
+  if (!qOriginal) return true;
+
+  // Quick direct literal match for phone numbers or exact full strings
+  const tAreaRaw = `${(t.preferredAreas || []).join(' ')} ${t.presentAddress || ''}`.toLowerCase();
+  const tutorCanonicalAreas = cleanAreasList([
+    ...(t.preferredAreas || []),
+    t.presentAddress || '',
+  ]).map((x) => x.toLowerCase());
+  const fullHay = `${t.name} ${t.university} ${t.department} ${t.presentAddress} ${t.phone} ${
+    t.educationBackground || ''
+  } ${(t.preferredAreas || []).join(' ')} ${(t.subjects || []).join(' ')} ${(
+    t.classes || []
+  ).join(' ')} ${t.salaryRange || ''} ${t.tuitionType || ''} ${t.preferredDays || ''}`
+    .toLowerCase()
+    .replace(/\s+/g, ' ');
+
+  const consumePattern = (text: string, alias: string): { matched: boolean; rest: string } => {
+    const escaped = alias.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+    const isShortAscii = alias.length <= 4 && !/[\u0980-\u09FF]/.test(alias);
+    const regex = /[\u0980-\u09FF]/.test(alias)
+      ? new RegExp(escaped, 'gi')
+      : isShortAscii
+      ? new RegExp(`(^|[^a-z0-9])${escaped}([^a-z0-9]|$)`, 'gi')
+      : new RegExp(`(^|[^a-z0-9])${escaped}([^a-z0-9]|$)`, 'gi');
+    if (!regex.test(text)) return { matched: false, rest: text };
+    const rest = text
+      .replace(regex, (m, p1, p2) => (/[\u0980-\u09FF]/.test(alias) ? ' ' : `${p1 || ' '} ${p2 || ' '}`))
+      .replace(/\s+/g, ' ')
+      .trim();
+    return { matched: true, rest };
+  };
+
+  let remaining = qOriginal;
+  const matchedUniLabels = new Set<string>();
+  const matchedAreaEntries: Array<{ canonical: string; aliases: string[] }> = [];
+
+  // 1. Extract universities first (longest aliases first, e.g., "dhaka university" before "du")
+  for (const pat of UNIVERSITY_SEARCH_PATTERNS) {
+    if (!remaining) break;
+    const res = consumePattern(remaining, pat.alias);
+    if (res.matched) {
+      matchedUniLabels.add(pat.entry.label);
+      remaining = res.rest;
+    }
+  }
+
+  // 2. Extract canonical areas next (longest aliases first, e.g., "puran dhaka", "new market", "dhanmondi")
+  for (const pat of AREA_SEARCH_PATTERNS) {
+    if (!remaining) break;
+    const res = consumePattern(remaining, pat.alias);
+    if (res.matched) {
+      if (!matchedAreaEntries.some((e) => e.canonical === pat.entry.canonical)) {
+        matchedAreaEntries.push(pat.entry);
+      }
+      remaining = res.rest;
+    }
+  }
+
+  // 3. Require ALL extracted university filters to match
+  for (const uniLabel of matchedUniLabels) {
+    if (!matchesCatalogFilter(t.university, uniLabel, UNIVERSITY_CATALOG)) {
+      return false;
+    }
+  }
+
+  // 4. Require ALL extracted area filters to match across presentAddress & preferredAreas
+  for (const areaEntry of matchedAreaEntries) {
+    if (!matchesAreaTokenInText(areaEntry, tAreaRaw, tutorCanonicalAreas)) {
+      return false;
+    }
+  }
+
+  // 5. Any leftover words (name, phone, dept, subject, custom address) must ALL appear in haystack
+  if (remaining) {
+    const tokens = remaining
+      .split(/[\s,;/]+/)
+      .map((w) => w.trim())
+      .filter((w) => w.length >= 2 || /^\d$/.test(w));
+    const fullCompact = fullHay.replace(/[^a-z0-9\u0980-\u09FF]/g, '');
+    for (const tok of tokens) {
+      const tokCompact = tok.replace(/[^a-z0-9\u0980-\u09FF]/g, '');
+      const hit =
+        fullHay.includes(tok) || (tokCompact.length >= 5 && fullCompact.includes(tokCompact));
+      if (!hit) return false;
+    }
+  }
+
+  return true;
 };
 
 // ============================================================================
@@ -3702,16 +3950,8 @@ export default function App() {
 
     return tutors
       .filter((t) => {
-        if (searchQuery.trim()) {
-          const q = searchQuery.toLowerCase().trim();
-          const hay = `${t.name} ${t.university} ${t.department} ${t.presentAddress} ${t.phone} ${
-            t.educationBackground || ''
-          } ${(t.preferredAreas || []).join(' ')} ${(t.subjects || []).join(' ')} ${(
-            t.classes || []
-          ).join(' ')} ${t.salaryRange || ''} ${t.tuitionType || ''} ${
-            t.preferredDays || ''
-          }`.toLowerCase();
-          if (!hay.includes(q)) return false;
+        if (searchQuery.trim() && !matchesTutorSearchQuery(t, searchQuery)) {
+          return false;
         }
 
         if (activeFilter.selectedClass && activeFilter.selectedClass !== 'All Classes') {
@@ -3819,20 +4059,9 @@ export default function App() {
           ]).map((x) => x.toLowerCase());
           const tAreaRaw = `${(t.preferredAreas || []).join(' ')} ${t.presentAddress}`.toLowerCase();
 
-          const hasArea = activeFilter.selectedAreas.some((selectedArea) => {
-            const normSelected = (normalizeSingleAreaToken(selectedArea) || selectedArea).toLowerCase();
-            if (tutorCanonicalAreas.includes(normSelected) || tAreaRaw.includes(normSelected)) {
-              return true;
-            }
-            const canonicalEntry = CANONICAL_AREA_MAP.find(
-              (c) => c.canonical.toLowerCase() === normSelected
-            );
-            if (canonicalEntry) {
-              return canonicalEntry.aliases.some((alias) => tAreaRaw.includes(alias));
-            }
-            const keywords = normSelected.split(/\s+/).filter((w) => w.length >= 3);
-            return keywords.some((kw) => tAreaRaw.includes(kw));
-          });
+          const hasArea = activeFilter.selectedAreas.some((selectedArea) =>
+            matchesSelectedArea(tutorCanonicalAreas, tAreaRaw, selectedArea)
+          );
           if (!hasArea) return false;
         }
 
@@ -3913,18 +4142,11 @@ export default function App() {
       });
   }, [tutors, searchQuery, appliedRequirements]);
 
-  // Filtered Tutor Pool (searches across all tutors by name, university, department, area, phone, subject)
+  // Filtered Tutor Pool (smart search across name, address/area, university aliases, dept, phone, subject)
   const filteredPoolTutors = useMemo(() => {
-    const q = searchQuery.toLowerCase().trim();
+    const q = searchQuery.trim();
     if (!q) return tutors;
-    return tutors.filter((t) => {
-      const hay = `${t.name} ${t.university} ${t.department} ${t.presentAddress} ${t.phone} ${(
-        t.preferredAreas || []
-      ).join(' ')} ${(t.subjects || []).join(' ')} ${(t.classes || []).join(' ')} ${
-        t.salaryRange || ''
-      }`.toLowerCase();
-      return hay.includes(q);
-    });
+    return tutors.filter((t) => matchesTutorSearchQuery(t, q));
   }, [tutors, searchQuery]);
 
   // Filtered Guardian Requests (searches by code, status, student, guardian, location, class, varsity, department, gender, type, contact, subjects, notes)
@@ -4541,7 +4763,7 @@ export default function App() {
                   </div>
 
                   {/* Search Input */}
-                  <div className={`relative ${isMobileView ? 'w-full' : isTabletView ? 'w-48' : 'w-60'}`}>
+                  <div className={`relative ${isMobileView ? 'w-full' : isTabletView ? 'w-52' : 'w-64'}`}>
                     <Icon
                       name="search"
                       size={15}
@@ -4551,9 +4773,19 @@ export default function App() {
                       type="text"
                       value={searchQuery}
                       onChange={(e) => setSearchQuery(e.target.value)}
-                      placeholder="Search tutor, varsity, phone..."
-                      className="pl-9 pr-4 py-2 text-xs bg-slate-50 border border-slate-200 rounded-full focus:bg-white focus:outline-none focus:ring-2 focus:ring-emerald-500 w-full"
+                      placeholder="Search address, university, name..."
+                      className="pl-9 pr-8 py-2 text-xs bg-slate-50 border border-slate-200 rounded-full focus:bg-white focus:outline-none focus:ring-2 focus:ring-emerald-500 w-full"
                     />
+                    {searchQuery && (
+                      <button
+                        type="button"
+                        onClick={() => setSearchQuery('')}
+                        title="Clear search"
+                        className="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-700"
+                      >
+                        <Icon name="x" size={13} />
+                      </button>
+                    )}
                   </div>
                 </div>
               </div>
@@ -4620,7 +4852,7 @@ export default function App() {
                   isMobileView ? 'flex-col items-stretch' : 'flex-row items-center'
                 } gap-2`}
               >
-                <div className={`relative ${isMobileView ? 'w-full' : 'w-52'}`}>
+                <div className={`relative ${isMobileView ? 'w-full' : 'w-60'}`}>
                   <Icon
                     name="search"
                     size={15}
@@ -4630,9 +4862,19 @@ export default function App() {
                     type="text"
                     value={searchQuery}
                     onChange={(e) => setSearchQuery(e.target.value)}
-                    placeholder="Search tutor, varsity, phone..."
-                    className="pl-9 pr-3 py-2 text-xs bg-slate-100 border border-slate-200 rounded-xl focus:bg-white focus:outline-none focus:ring-2 focus:ring-emerald-500 w-full"
+                    placeholder="Search address, university, name..."
+                    className="pl-9 pr-8 py-2 text-xs bg-slate-100 border border-slate-200 rounded-xl focus:bg-white focus:outline-none focus:ring-2 focus:ring-emerald-500 w-full"
                   />
+                  {searchQuery && (
+                    <button
+                      type="button"
+                      onClick={() => setSearchQuery('')}
+                      title="Clear search"
+                      className="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-700"
+                    >
+                      <Icon name="x" size={13} />
+                    </button>
+                  )}
                 </div>
 
                 <div className="flex items-center gap-2">
