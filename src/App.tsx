@@ -76,7 +76,48 @@ interface TuitionRequest {
   contact: string;
   notes: string;
   subjects: string[];
+  status?: string;
 }
+
+const TUITION_STATUS_OPTIONS = [
+  {
+    value: 'Tuition Active',
+    label: 'Tuition Active',
+    shortLabel: 'Active',
+    activeClass: 'bg-emerald-600 text-white border-emerald-600 shadow-sm',
+    badgeClass: 'bg-emerald-50 text-emerald-700 border-emerald-200',
+    dotClass: 'bg-emerald-500',
+    idleClass:
+      'bg-white text-slate-600 border-slate-200 hover:bg-emerald-50 hover:text-emerald-700 hover:border-emerald-200',
+  },
+  {
+    value: 'Tuition Booked',
+    label: 'Tuition Booked',
+    shortLabel: 'Booked',
+    activeClass: 'bg-amber-500 text-white border-amber-500 shadow-sm',
+    badgeClass: 'bg-amber-50 text-amber-700 border-amber-200',
+    dotClass: 'bg-amber-500',
+    idleClass:
+      'bg-white text-slate-600 border-slate-200 hover:bg-amber-50 hover:text-amber-700 hover:border-amber-200',
+  },
+  {
+    value: 'Cancelled',
+    label: 'Cancelled',
+    shortLabel: 'Cancelled',
+    activeClass: 'bg-rose-600 text-white border-rose-600 shadow-sm',
+    badgeClass: 'bg-rose-50 text-rose-700 border-rose-200',
+    dotClass: 'bg-rose-500',
+    idleClass:
+      'bg-white text-slate-600 border-slate-200 hover:bg-rose-50 hover:text-rose-700 hover:border-rose-200',
+  },
+] as const;
+
+const getTuitionStatusMeta = (status?: string) => {
+  const s = (status || 'Tuition Active').trim().toLowerCase();
+  if (s.includes('book')) return TUITION_STATUS_OPTIONS[1];
+  if (s.includes('cancel')) return TUITION_STATUS_OPTIONS[2];
+  return TUITION_STATUS_OPTIONS[0];
+};
 
 interface PaymentRecord {
   id: number | string;
@@ -1950,6 +1991,7 @@ export default function App() {
   // GUARDIAN REQUESTS & PAYMENTS LEDGER STATE (SYNCED WITH SUPABASE)
   // ============================================================================
   const [tuitionRequests, setTuitionRequests] = useState<TuitionRequest[]>([]);
+  const [requestStatusFilter, setRequestStatusFilter] = useState<string>('all');
   const [addRequestModalOpen, setAddRequestModalOpen] = useState(false);
   const [editingRequestId, setEditingRequestId] = useState<number | string | null>(null);
   const initialRequestForm = {
@@ -1971,6 +2013,7 @@ export default function App() {
     schedule: '4 Days/Week (Any)',
     contact: '',
     notes: '',
+    status: 'Tuition Active',
   };
   const [newRequestForm, setNewRequestForm] = useState(initialRequestForm);
 
@@ -2572,7 +2615,16 @@ export default function App() {
                 : `${daysPart} (${genderPart})`;
               const rawNote = String(r.note ?? r.notes ?? '').trim();
               const eduMatch = rawNote.match(/\[EDU_BG:(.*?)\]/);
-              const cleanNote = rawNote.replace(/\[EDU_BG:.*?\]/g, '').trim();
+              const statusMatch = rawNote.match(/\[STATUS:(.*?)\]/);
+              const rawStatusCol =
+                typeof r.status === 'string' && r.status.trim() ? r.status.trim() : '';
+              const parsedStatus = getTuitionStatusMeta(
+                rawStatusCol || (statusMatch ? statusMatch[1].trim() : 'Tuition Active')
+              ).value;
+              const cleanNote = rawNote
+                .replace(/\[EDU_BG:.*?\]/g, '')
+                .replace(/\[STATUS:.*?\]/g, '')
+                .trim();
               const rawAreaStr = String(r.tuitionArea || r.location || 'Dhanmondi (General)');
               const parsedAreas = cleanAreasList(rawAreaStr);
               const rawSalaryStr = String(r.salaryRange || r.salary || 'Negotiable');
@@ -2611,6 +2663,7 @@ export default function App() {
                     .localWithZero || String(r.guardianPhone || r.contact || ''),
                 notes: cleanNote || '""',
                 subjects: ensureArray(r.subjects),
+                status: parsedStatus,
               };
             })
           );
@@ -2874,6 +2927,7 @@ export default function App() {
     fetchPaymentsFromSupabase(true);
     const interval = setInterval(() => {
       syncGoogleSheetToSupabase(true);
+      fetchRequestsFromSupabase(true);
     }, 30000);
     return () => clearInterval(interval);
   }, [
@@ -2918,14 +2972,70 @@ export default function App() {
       schedule: req.schedule || '4 Days/Week (Any)',
       contact: req.contact && req.contact !== 'Not Provided' ? req.contact : '',
       notes: req.notes && req.notes !== '""' ? req.notes : '',
+      status: getTuitionStatusMeta(req.status).value,
     });
     setAddRequestModalOpen(true);
   };
 
+  // Quick 1-click Tuition Status update directly from Requests page cards (writes to Supabase status column, falls back to note tag if column missing)
+  const handleUpdateRequestStatus = async (req: TuitionRequest, newStatus: string) => {
+    const normalizedStatus = getTuitionStatusMeta(newStatus).value;
+    setTuitionRequests((prev) =>
+      prev.map((r) => (r.id === req.id ? { ...r, status: normalizedStatus } : r))
+    );
+    const cleanNoteParts = [
+      req.educationMedium && req.educationMedium !== 'Any'
+        ? `[EDU_BG:${req.educationMedium}]`
+        : '',
+      req.notes && req.notes !== '""' ? req.notes.trim() : '',
+    ]
+      .filter(Boolean)
+      .join(' ');
+    const noteWithStatusFallback = [
+      req.educationMedium && req.educationMedium !== 'Any'
+        ? `[EDU_BG:${req.educationMedium}]`
+        : '',
+      `[STATUS:${normalizedStatus}]`,
+      req.notes && req.notes !== '""' ? req.notes.trim() : '',
+    ]
+      .filter(Boolean)
+      .join(' ');
+
+    const client = getSupabaseClient();
+    if (client) {
+      let { error } = await client
+        .from(supabaseConfig.requestsTableName)
+        .update({ status: normalizedStatus, note: cleanNoteParts })
+        .eq('id', String(req.id));
+      if (
+        error &&
+        (error.code === 'PGRST204' || /column.*status/i.test(error.message || ''))
+      ) {
+        const fallbackRes = await client
+          .from(supabaseConfig.requestsTableName)
+          .update({ note: noteWithStatusFallback })
+          .eq('id', String(req.id));
+        error = fallbackRes.error;
+      }
+      if (error) {
+        triggerToast(`Status Update Error: ${error.message}`);
+        await fetchRequestsFromSupabase(true);
+        return;
+      }
+    }
+    triggerToast(`${req.code} স্ট্যাটাস আপডেট হয়েছে: ${normalizedStatus}`);
+  };
+
   // Add or Update Manual Request Handler (Saves all Guardian Requirements directly to Supabase guardian_requests)
   const handleAddManualRequest = async () => {
-    if (!newRequestForm.studentName.trim() && !newRequestForm.guardianName.trim()) {
-      triggerToast('Student বা Guardian এর নাম লিখুন!');
+    if (
+      !newRequestForm.code.trim() &&
+      newRequestForm.areas.length === 0 &&
+      !newRequestForm.location.trim() &&
+      !newRequestForm.studentName.trim() &&
+      !newRequestForm.guardianName.trim()
+    ) {
+      triggerToast('কমপক্ষে Tuition Code বা Location দিন!');
       return;
     }
     const reqCode = (
@@ -2940,6 +3050,7 @@ export default function App() {
     const preferredDays = newRequestForm.preferredDays || '4 Days/Week';
     const tuitionType = newRequestForm.tuitionType || 'Home Tuition';
     const schedStr = `${preferredDays} (${preferredGender})`;
+    const statusVal = getTuitionStatusMeta(newRequestForm.status).value;
 
     const combinedAreas = Array.from(
       new Set([
@@ -2980,10 +3091,19 @@ export default function App() {
       contact: cleanContact,
       notes: newRequestForm.notes.trim() || '""',
       subjects: newRequestForm.subjects,
+      status: statusVal,
     };
 
-    const noteWithEdu = [
+    const cleanNoteMeta = [
       eduMed && eduMed !== 'Any' ? `[EDU_BG:${eduMed}]` : '',
+      newRequestForm.notes.trim(),
+    ]
+      .filter(Boolean)
+      .join(' ');
+
+    const noteWithStatusFallback = [
+      eduMed && eduMed !== 'Any' ? `[EDU_BG:${eduMed}]` : '',
+      `[STATUS:${statusVal}]`,
       newRequestForm.notes.trim(),
     ]
       .filter(Boolean)
@@ -3003,16 +3123,30 @@ export default function App() {
       preferredDays: item.preferredDays,
       tuitionType: item.tuitionType,
       guardianPhone: item.contact,
-      note: noteWithEdu,
+      note: cleanNoteMeta,
+      status: statusVal,
     };
 
     const isEditing = editingRequestId !== null;
     const oldId = isEditing ? String(editingRequestId) : null;
     const client = getSupabaseClient();
     if (client) {
-      const { error } = await client
+      let { error } = await client
         .from(supabaseConfig.requestsTableName)
         .upsert([dbPayload], { onConflict: 'id' });
+      if (
+        error &&
+        (error.code === 'PGRST204' || /column.*status/i.test(error.message || ''))
+      ) {
+        const { status: _omitStatus, ...fallbackPayload } = dbPayload;
+        void _omitStatus;
+        const fallbackRes = await client
+          .from(supabaseConfig.requestsTableName)
+          .upsert([{ ...fallbackPayload, note: noteWithStatusFallback }], {
+            onConflict: 'id',
+          });
+        error = fallbackRes.error;
+      }
       if (error) {
         triggerToast(`Supabase Save Error: ${error.message}`);
         return;
@@ -3793,12 +3927,16 @@ export default function App() {
     });
   }, [tutors, searchQuery]);
 
-  // Filtered Guardian Requests (searches by code, student, guardian, location, class, varsity, department, gender, type, contact, subjects, notes)
+  // Filtered Guardian Requests (searches by code, status, student, guardian, location, class, varsity, department, gender, type, contact, subjects, notes)
   const filteredRequests = useMemo(() => {
     const q = searchQuery.toLowerCase().trim();
-    if (!q) return tuitionRequests;
     return tuitionRequests.filter((req) => {
-      const hay = `${req.code} ${req.studentName} ${req.guardianName} ${req.className} ${
+      const reqStatus = getTuitionStatusMeta(req.status).value;
+      if (requestStatusFilter !== 'all' && reqStatus !== requestStatusFilter) {
+        return false;
+      }
+      if (!q) return true;
+      const hay = `${req.code} ${reqStatus} ${req.studentName} ${req.guardianName} ${req.className} ${
         req.location
       } ${req.preferredVarsity} ${req.preferredDepartment || ''} ${req.preferredGender || ''} ${
         req.tuitionType || ''
@@ -3807,7 +3945,7 @@ export default function App() {
       )}`.toLowerCase();
       return hay.includes(q);
     });
-  }, [tuitionRequests, searchQuery]);
+  }, [tuitionRequests, searchQuery, requestStatusFilter]);
 
   // Date-filtered Payment Records (applies before tab filter & KPI cards so KPIs reflect selected date/month/range)
   const dateFilteredPayments = useMemo(() => {
@@ -5655,6 +5793,45 @@ export default function App() {
           {/* TAB: GUARDIAN REQUESTS */}
           {activeTab === 'requests' && (
             <div className={`flex-1 ${isMobileView ? '' : 'overflow-y-auto'} p-3 sm:p-4 space-y-2.5`}>
+              {/* Status Filter Pills */}
+              <div className="flex flex-wrap items-center gap-1.5 max-w-4xl">
+                <button
+                  type="button"
+                  onClick={() => setRequestStatusFilter('all')}
+                  className={`px-3 py-1 rounded-full text-[11px] font-bold border transition ${
+                    requestStatusFilter === 'all'
+                      ? 'bg-slate-900 text-white border-slate-900 shadow-xs'
+                      : 'bg-white text-slate-600 border-slate-200 hover:bg-slate-50'
+                  }`}
+                >
+                  All ({tuitionRequests.length})
+                </button>
+                {TUITION_STATUS_OPTIONS.map((opt) => {
+                  const count = tuitionRequests.filter(
+                    (r) => getTuitionStatusMeta(r.status).value === opt.value
+                  ).length;
+                  const isActive = requestStatusFilter === opt.value;
+                  return (
+                    <button
+                      key={opt.value}
+                      type="button"
+                      onClick={() => setRequestStatusFilter(opt.value)}
+                      className={`inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[11px] font-bold border transition ${
+                        isActive ? opt.activeClass : opt.idleClass
+                      }`}
+                    >
+                      <span
+                        className={`w-1.5 h-1.5 rounded-full ${
+                          isActive ? 'bg-white' : opt.dotClass
+                        }`}
+                      />
+                      <span>{opt.label}</span>
+                      <span className={isActive ? 'opacity-90' : 'text-slate-400'}>({count})</span>
+                    </button>
+                  );
+                })}
+              </div>
+
               {filteredRequests.length === 0 ? (
                 <div className="bg-white rounded-2xl border border-slate-200/90 p-8 text-center max-w-4xl">
                   <p className="text-sm font-extrabold text-slate-700">No requests found</p>
@@ -5663,138 +5840,177 @@ export default function App() {
                   </p>
                 </div>
               ) : (
-                filteredRequests.map((req) => (
-                  <div
-                    key={req.id}
-                    className="bg-white rounded-2xl border border-slate-200/90 p-3 sm:p-4 shadow-sm space-y-2.5 max-w-4xl"
-                  >
-                    <div className="flex flex-wrap items-center justify-between gap-2">
-                      <div className="flex flex-wrap items-center gap-1.5">
-                        <span className="px-2.5 py-0.5 rounded-full bg-slate-900 text-white text-[11px] font-extrabold">
-                          {req.code}
-                        </span>
-                        <h3 className="font-extrabold text-sm text-slate-900">
-                          {req.studentName}
-                        </h3>
-                        <span className="text-[11px] text-slate-400 font-medium">
-                          • Guardian: {req.guardianName}
-                        </span>
-                      </div>
-
-                      <div className="flex items-center gap-1.5">
-                        {req.preferredGender && req.preferredGender !== 'Any' && (
-                          <span className="px-2 py-0.5 rounded-lg bg-sky-50 text-sky-700 border border-sky-200 text-[11px] font-extrabold">
-                            {req.preferredGender} Tutor
-                          </span>
-                        )}
-                        {req.tuitionType && req.tuitionType !== 'Any' && (
-                          <span className="px-2 py-0.5 rounded-lg bg-indigo-50 text-indigo-700 border border-indigo-200 text-[11px] font-extrabold">
-                            {req.tuitionType}
-                          </span>
-                        )}
-                        <span className="px-2.5 py-0.5 rounded-lg bg-emerald-50 text-emerald-700 border border-emerald-200 text-[11px] font-extrabold">
-                          {req.salary || 'Negotiable'}
-                        </span>
-                        <button
-                          type="button"
-                          onClick={() => handleOpenEditRequestModal(req)}
-                          title="Edit Request"
-                          className="p-1.5 rounded-lg text-slate-500 hover:text-indigo-600 hover:bg-indigo-50 transition"
-                        >
-                          <Icon name="edit" size={14} />
-                        </button>
-                        <button
-                          onClick={() => handleDeleteRequest(req.id)}
-                          title="Delete Request from Supabase"
-                          className="p-1.5 rounded-lg text-slate-400 hover:text-rose-600 hover:bg-rose-50 transition"
-                        >
-                          <Icon name="trash" size={14} />
-                        </button>
-                      </div>
-                    </div>
-
+                filteredRequests.map((req) => {
+                  const statusMeta = getTuitionStatusMeta(req.status);
+                  return (
                     <div
-                      className={`grid ${
-                        isMobileView ? 'grid-cols-2' : 'grid-cols-5'
-                      } gap-2 bg-slate-50/80 px-3 py-2 rounded-xl border border-slate-100 text-xs`}
+                      key={req.id}
+                      className="bg-white rounded-2xl border border-slate-200/90 p-3 sm:p-4 shadow-sm space-y-2.5 max-w-4xl"
                     >
-                      <div>
-                        <span className="text-[10px] text-slate-400 font-semibold block">
-                          Class / Grade
-                        </span>
-                        <span className="font-extrabold text-slate-900 text-xs leading-snug">
-                          {req.className}
-                        </span>
-                      </div>
-                      <div>
-                        <span className="text-[10px] text-slate-400 font-semibold block">
-                          Tuition Area(s)
-                        </span>
-                        <span className="font-extrabold text-slate-900 text-xs leading-snug">
-                          {req.location}
-                        </span>
-                      </div>
-                      <div>
-                        <span className="text-[10px] text-slate-400 font-semibold block">
-                          Preferred Varsity
-                        </span>
-                        <span className="font-extrabold text-slate-900 text-xs leading-snug">
-                          {req.preferredVarsity}
-                        </span>
-                      </div>
-                      <div>
-                        <span className="text-[10px] text-slate-400 font-semibold block">
-                          Department
-                        </span>
-                        <span className="font-extrabold text-slate-900 text-xs leading-snug">
-                          {req.preferredDepartment || 'All Departments'}
-                        </span>
-                      </div>
-                      <div>
-                        <span className="text-[10px] text-slate-400 font-semibold block">
-                          Schedule &amp; Gender
-                        </span>
-                        <span className="font-extrabold text-slate-900 text-xs leading-snug">
-                          {req.schedule}
-                        </span>
-                      </div>
-                    </div>
-
-                    {req.subjects && req.subjects.length > 0 && (
-                      <div className="flex flex-wrap items-center gap-1 px-0.5">
-                        <span className="text-[10px] font-bold text-slate-400 mr-1">
-                          Subjects:
-                        </span>
-                        {req.subjects.map((subj) => (
-                          <span
-                            key={subj}
-                            className="px-2 py-0.5 rounded-full bg-emerald-50 border border-emerald-200 text-emerald-700 text-[10px] font-bold"
-                          >
-                            {subj}
+                      <div className="flex flex-wrap items-center justify-between gap-2">
+                        <div className="flex flex-wrap items-center gap-1.5">
+                          <span className="px-2.5 py-0.5 rounded-full bg-slate-900 text-white text-[11px] font-extrabold">
+                            {req.code}
                           </span>
-                        ))}
+                          <span
+                            className={`inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full border text-[11px] font-extrabold ${statusMeta.badgeClass}`}
+                          >
+                            <span className={`w-1.5 h-1.5 rounded-full ${statusMeta.dotClass}`} />
+                            {statusMeta.label}
+                          </span>
+                          <h3 className="font-extrabold text-sm text-slate-900">
+                            {req.studentName}
+                          </h3>
+                          {req.guardianName && req.guardianName !== 'Guardian' && (
+                            <span className="text-[11px] text-slate-400 font-medium">
+                              • Guardian: {req.guardianName}
+                            </span>
+                          )}
+                        </div>
+
+                        <div className="flex items-center gap-1.5">
+                          {req.preferredGender && req.preferredGender !== 'Any' && (
+                            <span className="px-2 py-0.5 rounded-lg bg-sky-50 text-sky-700 border border-sky-200 text-[11px] font-extrabold">
+                              {req.preferredGender} Tutor
+                            </span>
+                          )}
+                          {req.tuitionType && req.tuitionType !== 'Any' && (
+                            <span className="px-2 py-0.5 rounded-lg bg-indigo-50 text-indigo-700 border border-indigo-200 text-[11px] font-extrabold">
+                              {req.tuitionType}
+                            </span>
+                          )}
+                          <span className="px-2.5 py-0.5 rounded-lg bg-emerald-50 text-emerald-700 border border-emerald-200 text-[11px] font-extrabold">
+                            {req.salary || 'Negotiable'}
+                          </span>
+                          <button
+                            type="button"
+                            onClick={() => handleOpenEditRequestModal(req)}
+                            title="Edit Request"
+                            className="p-1.5 rounded-lg text-slate-500 hover:text-indigo-600 hover:bg-indigo-50 transition"
+                          >
+                            <Icon name="edit" size={14} />
+                          </button>
+                          <button
+                            onClick={() => handleDeleteRequest(req.id)}
+                            title="Delete Request from Supabase"
+                            className="p-1.5 rounded-lg text-slate-400 hover:text-rose-600 hover:bg-rose-50 transition"
+                          >
+                            <Icon name="trash" size={14} />
+                          </button>
+                        </div>
                       </div>
-                    )}
 
-                    <div className="text-[11px] text-slate-500 font-medium px-0.5">{req.notes || '""'}</div>
-
-                    <div className="pt-2 border-t border-slate-100 flex flex-wrap items-center justify-between gap-2">
-                      <span className="text-[11px] font-mono text-slate-600">Contact: {req.contact}</span>
-                      <button
-                        onClick={() => {
-                          handleMatchFromRequest(req);
-                          setIsMobileFiltersOpen(false);
-                        }}
-                        className={`${
-                          isMobileView ? 'w-full' : 'w-auto'
-                        } justify-center px-4 py-1.5 rounded-full bg-emerald-600 hover:bg-emerald-700 text-white text-[11px] font-extrabold flex items-center gap-1.5 shadow-sm transition`}
+                      <div
+                        className={`grid ${
+                          isMobileView ? 'grid-cols-2' : 'grid-cols-5'
+                        } gap-2 bg-slate-50/80 px-3 py-2 rounded-xl border border-slate-100 text-xs`}
                       >
-                        <Icon name="compass" size={13} />
-                        <span>Match Tutors Now</span>
-                      </button>
+                        <div>
+                          <span className="text-[10px] text-slate-400 font-semibold block">
+                            Location / Area
+                          </span>
+                          <span className="font-extrabold text-slate-900 text-xs leading-snug">
+                            {req.location}
+                          </span>
+                        </div>
+                        <div>
+                          <span className="text-[10px] text-slate-400 font-semibold block">
+                            Days &amp; Gender
+                          </span>
+                          <span className="font-extrabold text-slate-900 text-xs leading-snug">
+                            {req.schedule}
+                          </span>
+                        </div>
+                        <div>
+                          <span className="text-[10px] text-slate-400 font-semibold block">
+                            University Pref.
+                          </span>
+                          <span className="font-extrabold text-slate-900 text-xs leading-snug">
+                            {req.preferredVarsity}
+                          </span>
+                        </div>
+                        <div>
+                          <span className="text-[10px] text-slate-400 font-semibold block">
+                            Class / Grade
+                          </span>
+                          <span className="font-extrabold text-slate-900 text-xs leading-snug">
+                            {req.className}
+                          </span>
+                        </div>
+                        <div>
+                          <span className="text-[10px] text-slate-400 font-semibold block">
+                            Department
+                          </span>
+                          <span className="font-extrabold text-slate-900 text-xs leading-snug">
+                            {req.preferredDepartment || 'All Departments'}
+                          </span>
+                        </div>
+                      </div>
+
+                      {req.subjects && req.subjects.length > 0 && (
+                        <div className="flex flex-wrap items-center gap-1 px-0.5">
+                          <span className="text-[10px] font-bold text-slate-400 mr-1">
+                            Subjects:
+                          </span>
+                          {req.subjects.map((subj) => (
+                            <span
+                              key={subj}
+                              className="px-2 py-0.5 rounded-full bg-emerald-50 border border-emerald-200 text-emerald-700 text-[10px] font-bold"
+                            >
+                              {subj}
+                            </span>
+                          ))}
+                        </div>
+                      )}
+
+                      {req.notes && req.notes !== '""' && (
+                        <div className="text-[11px] text-slate-500 font-medium px-0.5">
+                          {req.notes}
+                        </div>
+                      )}
+
+                      <div className="pt-2 border-t border-slate-100 flex flex-wrap items-center justify-between gap-2">
+                        <div className="flex flex-wrap items-center gap-1.5">
+                          <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wide mr-0.5">
+                            Status:
+                          </span>
+                          {TUITION_STATUS_OPTIONS.map((opt) => {
+                            const isSelected = statusMeta.value === opt.value;
+                            return (
+                              <button
+                                key={opt.value}
+                                type="button"
+                                onClick={() => handleUpdateRequestStatus(req, opt.value)}
+                                className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-[10px] font-extrabold border transition ${
+                                  isSelected ? opt.activeClass : opt.idleClass
+                                }`}
+                              >
+                                <span
+                                  className={`w-1.5 h-1.5 rounded-full ${
+                                    isSelected ? 'bg-white' : opt.dotClass
+                                  }`}
+                                />
+                                <span>{opt.label}</span>
+                              </button>
+                            );
+                          })}
+                        </div>
+                        <button
+                          onClick={() => {
+                            handleMatchFromRequest(req);
+                            setIsMobileFiltersOpen(false);
+                          }}
+                          className={`${
+                            isMobileView ? 'w-full' : 'w-auto'
+                          } justify-center px-4 py-1.5 rounded-full bg-emerald-600 hover:bg-emerald-700 text-white text-[11px] font-extrabold flex items-center gap-1.5 shadow-sm transition`}
+                        >
+                          <Icon name="compass" size={13} />
+                          <span>Match Tutors Now</span>
+                        </button>
+                      </div>
                     </div>
-                  </div>
-                ))
+                  );
+                })
               )}
             </div>
           )}
@@ -7645,18 +7861,18 @@ export default function App() {
       )}
 
       {/* ==================================================================== */}
-      {/* ADD MANUAL GUARDIAN REQUEST MODAL (ALL GUARDIAN REQUIREMENTS)        */}
+      {/* ADD / EDIT GUARDIAN REQUEST MODAL (GUARDIAN DETAILS + STATUS PANEL)  */}
       {/* ==================================================================== */}
       {addRequestModalOpen && (
-        <div className="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4">
-          <div className="bg-white rounded-2xl max-w-2xl w-full max-h-[92vh] shadow-2xl border border-slate-200 flex flex-col overflow-hidden">
-            <div className="p-5 bg-slate-900 text-white flex items-center justify-between">
+        <div className="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-3 sm:p-4">
+          <div className="bg-white rounded-2xl max-w-4xl w-full max-h-[92vh] shadow-2xl border border-slate-200 flex flex-col overflow-hidden">
+            <div className="px-5 py-4 bg-slate-900 text-white flex items-center justify-between">
               <div>
                 <h3 className="font-bold text-base">
-                  {editingRequestId !== null ? 'Edit Guardian Request' : 'Add Manual Guardian Request'}
+                  {editingRequestId !== null ? 'Edit Guardian Request' : 'Add Guardian Request'}
                 </h3>
                 <p className="text-[11px] text-emerald-400 font-medium">
-                  গার্ডিয়ানের সকল রিকোয়ারমেন্ট পূরণ করে সুপাবেসে সেভ করুন
+                  গার্ডিয়ানের থেকে পাওয়া ডিটেইলস এবং Tuition Status সিলেক্ট করে সেভ করুন
                 </p>
               </div>
               <button
@@ -7670,265 +7886,187 @@ export default function App() {
               </button>
             </div>
 
-            <div className="p-5 overflow-y-auto space-y-4 text-xs">
-              {/* Row 1: Basic Student & Guardian Info */}
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                <div>
-                  <label className="block font-extrabold text-slate-700 mb-1">Tuition Code</label>
-                  <input
-                    type="text"
-                    value={newRequestForm.code}
-                    onChange={(e) => setNewRequestForm({ ...newRequestForm, code: e.target.value })}
-                    className="w-full p-2.5 bg-slate-50 border border-slate-200 rounded-xl font-semibold"
-                  />
-                </div>
-                <div>
-                  <label className="block font-extrabold text-slate-700 mb-1">
-                    Student Name *
-                  </label>
-                  <input
-                    type="text"
-                    value={newRequestForm.studentName}
-                    onChange={(e) =>
-                      setNewRequestForm({ ...newRequestForm, studentName: e.target.value })
-                    }
-                    placeholder="e.g. Rakib"
-                    className="w-full p-2.5 bg-slate-50 border border-slate-200 rounded-xl font-semibold"
-                  />
-                </div>
-                <div>
-                  <label className="block font-extrabold text-slate-700 mb-1">Guardian Name</label>
-                  <input
-                    type="text"
-                    value={newRequestForm.guardianName}
-                    onChange={(e) =>
-                      setNewRequestForm({ ...newRequestForm, guardianName: e.target.value })
-                    }
-                    placeholder="e.g. Mr. Hasan"
-                    className="w-full p-2.5 bg-slate-50 border border-slate-200 rounded-xl font-semibold"
-                  />
-                </div>
-                <div>
-                  <label className="block font-extrabold text-slate-700 mb-1">
-                    Guardian Contact (Phone)
-                  </label>
-                  <input
-                    type="text"
-                    value={newRequestForm.contact}
-                    onChange={(e) =>
-                      setNewRequestForm({ ...newRequestForm, contact: e.target.value })
-                    }
-                    placeholder="017XXXXXXXX"
-                    className="w-full p-2.5 bg-slate-50 border border-slate-200 rounded-xl font-semibold"
-                  />
-                </div>
-              </div>
-
-              {/* Row 2: Class / Grade, Education Medium & Preferred Gender */}
-              <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 pt-2 border-t border-slate-100">
-                <div>
-                  <label className="block font-extrabold text-slate-800 mb-1.5">
-                    Class / Grade
-                  </label>
-                  <select
-                    value={newRequestForm.className}
-                    onChange={(e) =>
-                      setNewRequestForm({ ...newRequestForm, className: e.target.value })
-                    }
-                    className="w-full p-2.5 bg-slate-50 border border-slate-200 rounded-xl font-semibold text-slate-800"
-                  >
-                    <option value="All Classes">All Classes</option>
-                    <option value="HSC 1st Year">HSC 1st Year</option>
-                    <option value="HSC 2nd Year">HSC 2nd Year</option>
-                    {CLASSES_LIST.map((c) => (
-                      <option key={c} value={c}>
-                        {c}
-                      </option>
-                    ))}
-                  </select>
-                </div>
-
-                <div>
-                  <label className="block font-extrabold text-slate-800 mb-1.5">
-                    Education Background (Medium)
-                  </label>
-                  <select
-                    value={newRequestForm.educationMedium || 'Any'}
-                    onChange={(e) =>
-                      setNewRequestForm({ ...newRequestForm, educationMedium: e.target.value })
-                    }
-                    className="w-full p-2.5 bg-slate-50 border border-slate-200 rounded-xl font-semibold text-slate-800"
-                  >
-                    <option value="Any">All Mediums (Any)</option>
-                    <option value="Bangla Version">Bangla Version / Medium</option>
-                    <option value="English Version">English Version</option>
-                    <option value="English Medium">English Medium (O/A Level)</option>
-                    <option value="Madrasa Medium">Madrasa Medium</option>
-                  </select>
-                </div>
-
-                <div>
-                  <label className="block font-extrabold text-slate-800 mb-1.5">
-                    Preferred Gender
-                  </label>
-                  <div className="grid grid-cols-3 gap-1 p-1 bg-slate-100 rounded-xl border border-slate-200/70">
-                    {['Any', 'Male', 'Female'].map((g) => (
-                      <button
-                        key={g}
-                        type="button"
-                        onClick={() =>
-                          setNewRequestForm({ ...newRequestForm, preferredGender: g })
-                        }
-                        className={`py-2 text-xs font-extrabold rounded-lg transition ${
-                          newRequestForm.preferredGender === g
-                            ? 'bg-white text-emerald-700 shadow-sm'
-                            : 'text-slate-600 hover:text-slate-900'
-                        }`}
-                      >
-                        {g}
-                      </button>
-                    ))}
+            <div className="flex-1 overflow-y-auto grid grid-cols-1 lg:grid-cols-12">
+              {/* LEFT: Primary Guardian-Provided Details */}
+              <div className="lg:col-span-8 p-4 sm:p-5 space-y-4 text-xs">
+                {/* 1. Tuition Code + Male or Female */}
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                  <div>
+                    <label className="block font-extrabold text-slate-800 mb-1">
+                      Tuition Code *
+                    </label>
+                    <input
+                      type="text"
+                      value={newRequestForm.code}
+                      onChange={(e) =>
+                        setNewRequestForm({ ...newRequestForm, code: e.target.value })
+                      }
+                      placeholder="e.g. AT1610"
+                      className="w-full p-2.5 bg-slate-50 border border-slate-200 rounded-xl font-bold text-slate-900"
+                    />
                   </div>
-                </div>
-              </div>
 
-              {/* Row 3: Subject Names (Multi-Select) */}
-              <div>
-                <div className="flex items-center justify-between mb-1.5">
-                  <label className="font-extrabold text-slate-800">
-                    Subject Names ({newRequestForm.subjects.length} selected)
-                  </label>
-                  {newRequestForm.subjects.length > 0 && (
-                    <button
-                      type="button"
-                      onClick={() => setNewRequestForm({ ...newRequestForm, subjects: [] })}
-                      className="text-[11px] font-semibold text-slate-400 hover:text-rose-600"
-                    >
-                      Clear All
-                    </button>
-                  )}
-                </div>
-                <select
-                  defaultValue=""
-                  onChange={(e) => {
-                    const val = e.target.value;
-                    if (val && !newRequestForm.subjects.includes(val)) {
-                      setNewRequestForm({
-                        ...newRequestForm,
-                        subjects: [...newRequestForm.subjects, val],
-                      });
-                    }
-                    e.target.value = '';
-                  }}
-                  className="w-full p-2.5 bg-slate-50 border border-slate-200 rounded-xl font-semibold text-slate-700"
-                >
-                  <option value="" disabled>
-                    + Add Subject / বিষয় যোগ করুন
-                  </option>
-                  {SUBJECTS_LIST.map((s) => (
-                    <option key={s} value={s}>
-                      {s}
-                    </option>
-                  ))}
-                </select>
-                {newRequestForm.subjects.length > 0 && (
-                  <div className="flex flex-wrap gap-1.5 mt-2">
-                    {newRequestForm.subjects.map((s) => (
-                      <span
-                        key={s}
-                        className="inline-flex items-center gap-1.5 px-3 py-1 bg-emerald-50 border border-emerald-300 text-emerald-700 rounded-full text-xs font-bold"
-                      >
-                        {s}
+                  <div>
+                    <label className="block font-extrabold text-slate-800 mb-1">
+                      Male or Female (Teacher Gender)
+                    </label>
+                    <div className="grid grid-cols-3 gap-1 p-1 bg-slate-100 rounded-xl border border-slate-200/70">
+                      {['Any', 'Male', 'Female'].map((g) => (
                         <button
+                          key={g}
                           type="button"
                           onClick={() =>
-                            setNewRequestForm({
-                              ...newRequestForm,
-                              subjects: newRequestForm.subjects.filter((item) => item !== s),
-                            })
+                            setNewRequestForm({ ...newRequestForm, preferredGender: g })
                           }
-                          className="hover:text-rose-600 font-bold"
+                          className={`py-2 text-xs font-extrabold rounded-lg transition ${
+                            newRequestForm.preferredGender === g
+                              ? 'bg-white text-emerald-700 shadow-sm'
+                              : 'text-slate-600 hover:text-slate-900'
+                          }`}
                         >
-                          &times;
+                          {g}
                         </button>
-                      </span>
-                    ))}
+                      ))}
+                    </div>
                   </div>
-                )}
-              </div>
-
-              {/* Row 4: Preferred University & Preferred Department */}
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                <div>
-                  <label className="block font-extrabold text-slate-800 mb-1.5">
-                    Preferred University
-                  </label>
-                  <select
-                    value={newRequestForm.preferredVarsity}
-                    onChange={(e) =>
-                      setNewRequestForm({ ...newRequestForm, preferredVarsity: e.target.value })
-                    }
-                    className="w-full p-2.5 bg-slate-50 border border-slate-200 rounded-xl font-semibold text-slate-800"
-                  >
-                    <option value="All Universities">All Universities</option>
-                    {uniqueUniversities.map((u) => (
-                      <option key={u} value={u}>
-                        {u}
-                      </option>
-                    ))}
-                  </select>
                 </div>
 
-                <div>
-                  <label className="block font-extrabold text-slate-800 mb-1.5">
-                    Preferred Department
-                  </label>
-                  <select
-                    value={newRequestForm.preferredDepartment}
-                    onChange={(e) =>
-                      setNewRequestForm({
-                        ...newRequestForm,
-                        preferredDepartment: e.target.value,
-                      })
-                    }
-                    className="w-full p-2.5 bg-slate-50 border border-slate-200 rounded-xl font-semibold text-slate-800"
-                  >
-                    <option value="All Departments">All Departments</option>
-                    {uniqueDepartments.map((d) => (
-                      <option key={d} value={d}>
-                        {d}
-                      </option>
-                    ))}
-                  </select>
-                </div>
-              </div>
+                {/* 2. Location / Tuition Area(s) */}
+                <div className="pt-2 border-t border-slate-100">
+                  <div className="flex items-center justify-between mb-1.5">
+                    <label className="font-extrabold text-slate-800">
+                      Location / Tuition Area(s) ({newRequestForm.areas.length} selected)
+                    </label>
+                    {newRequestForm.areas.length > 0 && (
+                      <button
+                        type="button"
+                        onClick={() => setNewRequestForm({ ...newRequestForm, areas: [] })}
+                        className="text-[11px] font-semibold text-slate-400 hover:text-rose-600"
+                      >
+                        Clear All
+                      </button>
+                    )}
+                  </div>
 
-              {/* Row 5: Tuition Area(s) + Quick Select + Custom Location */}
-              <div className="pt-2 border-t border-slate-100">
-                <div className="flex items-center justify-between mb-1.5">
-                  <label className="font-extrabold text-slate-800">
-                    Tuition Area(s) ({newRequestForm.areas.length} selected)
-                  </label>
-                  {newRequestForm.areas.length > 0 && (
-                    <button
-                      type="button"
-                      onClick={() => setNewRequestForm({ ...newRequestForm, areas: [] })}
-                      className="text-[11px] font-semibold text-slate-400 hover:text-rose-600"
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                    <select
+                      defaultValue=""
+                      onChange={(e) => {
+                        const val = e.target.value;
+                        if (val && !newRequestForm.areas.includes(val)) {
+                          setNewRequestForm({
+                            ...newRequestForm,
+                            areas: [...newRequestForm.areas, val],
+                          });
+                        }
+                        e.target.value = '';
+                      }}
+                      className="w-full p-2.5 bg-slate-50 border border-slate-200 rounded-xl font-semibold text-slate-700"
                     >
-                      Clear All
-                    </button>
+                      <option value="" disabled>
+                        + Add Location / এলাকা যোগ করুন
+                      </option>
+                      {uniqueAreas.map((a) => (
+                        <option key={a} value={a}>
+                          {a}
+                        </option>
+                      ))}
+                    </select>
+
+                    <input
+                      type="text"
+                      value={newRequestForm.location}
+                      onChange={(e) =>
+                        setNewRequestForm({ ...newRequestForm, location: e.target.value })
+                      }
+                      placeholder="Or type custom area (e.g. Dhanmondi 15)"
+                      className="w-full p-2.5 bg-slate-50 border border-slate-200 rounded-xl font-semibold"
+                    />
+                  </div>
+
+                  {newRequestForm.areas.length > 0 && (
+                    <div className="flex flex-wrap gap-1.5 mt-2">
+                      {newRequestForm.areas.map((a) => (
+                        <span
+                          key={a}
+                          className="inline-flex items-center gap-1.5 px-3 py-1 bg-rose-50 border border-rose-200 text-rose-700 rounded-full text-xs font-bold"
+                        >
+                          <Icon name="mapPin" size={12} />
+                          <span>{a}</span>
+                          <button
+                            type="button"
+                            onClick={() =>
+                              setNewRequestForm({
+                                ...newRequestForm,
+                                areas: newRequestForm.areas.filter((item) => item !== a),
+                              })
+                            }
+                            className="hover:text-rose-900 font-bold"
+                          >
+                            &times;
+                          </button>
+                        </span>
+                      ))}
+                    </div>
                   )}
+
+                  <div className="mt-2">
+                    <span className="text-[11px] font-bold text-slate-400 block mb-1">
+                      Quick Select:
+                    </span>
+                    <div className="flex flex-wrap gap-1.5">
+                      {[
+                        'Wari',
+                        'Nazira Bazar',
+                        'Lalbagh',
+                        'Chankharpool',
+                        'Puran Dhaka',
+                        'Dhanmondi Shukrabad',
+                      ].map((loc) => (
+                        <button
+                          key={loc}
+                          type="button"
+                          onClick={() => {
+                            if (!newRequestForm.areas.includes(loc)) {
+                              setNewRequestForm({
+                                ...newRequestForm,
+                                areas: [...newRequestForm.areas, loc],
+                              });
+                            }
+                          }}
+                          className="px-2.5 py-1 bg-slate-50 hover:bg-emerald-50 text-slate-700 hover:text-emerald-700 border border-slate-200 rounded-lg text-[11px] font-semibold transition"
+                        >
+                          + {loc}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
                 </div>
 
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                {/* 3. Subjects */}
+                <div className="pt-2 border-t border-slate-100">
+                  <div className="flex items-center justify-between mb-1.5">
+                    <label className="font-extrabold text-slate-800">
+                      Subjects ({newRequestForm.subjects.length} selected)
+                    </label>
+                    {newRequestForm.subjects.length > 0 && (
+                      <button
+                        type="button"
+                        onClick={() => setNewRequestForm({ ...newRequestForm, subjects: [] })}
+                        className="text-[11px] font-semibold text-slate-400 hover:text-rose-600"
+                      >
+                        Clear All
+                      </button>
+                    )}
+                  </div>
                   <select
                     defaultValue=""
                     onChange={(e) => {
                       const val = e.target.value;
-                      if (val && !newRequestForm.areas.includes(val)) {
+                      if (val && !newRequestForm.subjects.includes(val)) {
                         setNewRequestForm({
                           ...newRequestForm,
-                          areas: [...newRequestForm.areas, val],
+                          subjects: [...newRequestForm.subjects, val],
                         });
                       }
                       e.target.value = '';
@@ -7936,209 +8074,345 @@ export default function App() {
                     className="w-full p-2.5 bg-slate-50 border border-slate-200 rounded-xl font-semibold text-slate-700"
                   >
                     <option value="" disabled>
-                      + Add Location / এলাকা যোগ করুন
+                      + Add Subject / বিষয় যোগ করুন
                     </option>
-                    {uniqueAreas.map((a) => (
-                      <option key={a} value={a}>
-                        {a}
+                    {SUBJECTS_LIST.map((s) => (
+                      <option key={s} value={s}>
+                        {s}
                       </option>
                     ))}
                   </select>
-
-                  <input
-                    type="text"
-                    value={newRequestForm.location}
-                    onChange={(e) =>
-                      setNewRequestForm({ ...newRequestForm, location: e.target.value })
-                    }
-                    placeholder="Or type custom area (e.g. Dhanmondi 15)"
-                    className="w-full p-2.5 bg-slate-50 border border-slate-200 rounded-xl font-semibold"
-                  />
+                  {newRequestForm.subjects.length > 0 && (
+                    <div className="flex flex-wrap gap-1.5 mt-2">
+                      {newRequestForm.subjects.map((s) => (
+                        <span
+                          key={s}
+                          className="inline-flex items-center gap-1.5 px-3 py-1 bg-emerald-50 border border-emerald-300 text-emerald-700 rounded-full text-xs font-bold"
+                        >
+                          {s}
+                          <button
+                            type="button"
+                            onClick={() =>
+                              setNewRequestForm({
+                                ...newRequestForm,
+                                subjects: newRequestForm.subjects.filter((item) => item !== s),
+                              })
+                            }
+                            className="hover:text-rose-600 font-bold"
+                          >
+                            &times;
+                          </button>
+                        </span>
+                      ))}
+                    </div>
+                  )}
                 </div>
 
-                {newRequestForm.areas.length > 0 && (
-                  <div className="flex flex-wrap gap-1.5 mt-2">
-                    {newRequestForm.areas.map((a) => (
-                      <span
-                        key={a}
-                        className="inline-flex items-center gap-1.5 px-3 py-1 bg-rose-50 border border-rose-200 text-rose-700 rounded-full text-xs font-bold"
-                      >
-                        <Icon name="mapPin" size={12} />
-                        <span>{a}</span>
-                        <button
-                          type="button"
-                          onClick={() =>
+                {/* 4. Days + Teacher University Preference */}
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-2 border-t border-slate-100">
+                  <div>
+                    <label className="block font-extrabold text-slate-800 mb-1.5">
+                      Days (সপ্তাহে কত দিন)
+                    </label>
+                    <select
+                      value={newRequestForm.preferredDays}
+                      onChange={(e) =>
+                        setNewRequestForm({ ...newRequestForm, preferredDays: e.target.value })
+                      }
+                      className="w-full p-2.5 bg-slate-50 border border-slate-200 rounded-xl font-semibold text-slate-800"
+                    >
+                      <option value="Any">Any Days</option>
+                      <option value="2 Days/Week">2 Days/Week</option>
+                      <option value="3 Days/Week">3 Days/Week</option>
+                      <option value="4 Days/Week">4 Days/Week</option>
+                      <option value="5 Days/Week">5 Days/Week</option>
+                      <option value="6 Days/Week">6 Days/Week</option>
+                    </select>
+                  </div>
+
+                  <div>
+                    <label className="block font-extrabold text-slate-800 mb-1.5">
+                      Teacher University Preference
+                    </label>
+                    <select
+                      value={newRequestForm.preferredVarsity}
+                      onChange={(e) =>
+                        setNewRequestForm({ ...newRequestForm, preferredVarsity: e.target.value })
+                      }
+                      className="w-full p-2.5 bg-slate-50 border border-slate-200 rounded-xl font-semibold text-slate-800"
+                    >
+                      <option value="All Universities">All Universities (Any)</option>
+                      {uniqueUniversities.map((u) => (
+                        <option key={u} value={u}>
+                          {u}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+                </div>
+
+                {/* 5. Salary */}
+                <div className="pt-2 border-t border-slate-100">
+                  <div className="flex items-center justify-between mb-1.5">
+                    <label className="font-extrabold text-slate-800">Salary</label>
+                    <span className="text-xs font-mono font-extrabold text-emerald-600">
+                      {Number(newRequestForm.salaryBudgetCap) >= 25000
+                        ? newRequestForm.salary || 'Negotiable'
+                        : `BDT ${Number(newRequestForm.salaryBudgetCap).toLocaleString()}/mo`}
+                    </span>
+                  </div>
+                  <input
+                    type="range"
+                    min="2000"
+                    max="25000"
+                    step="500"
+                    value={newRequestForm.salaryBudgetCap}
+                    onChange={(e) => {
+                      const val = Number(e.target.value);
+                      setNewRequestForm({
+                        ...newRequestForm,
+                        salaryBudgetCap: val,
+                        salary:
+                          val >= 25000 ? 'Negotiable' : `BDT ${val.toLocaleString()}/mo`,
+                      });
+                    }}
+                    className="w-full accent-emerald-600 cursor-pointer"
+                  />
+                  <div className="flex flex-wrap items-center justify-between gap-2 mt-2">
+                    <div className="flex flex-wrap gap-1.5">
+                      {[
+                        { label: 'Any', val: 25000, text: 'Negotiable' },
+                        { label: '3-5,000', val: 5000, text: '3-5,000' },
+                        { label: '4-7,000', val: 7000, text: '4-7,000' },
+                        { label: '6-10,000', val: 10000, text: '6-10,000' },
+                      ].map((preset) => {
+                        const isActive = newRequestForm.salary === preset.text;
+                        return (
+                          <button
+                            key={preset.label}
+                            type="button"
+                            onClick={() =>
+                              setNewRequestForm({
+                                ...newRequestForm,
+                                salaryBudgetCap: preset.val,
+                                salary: preset.text,
+                              })
+                            }
+                            className={`px-2.5 py-1 rounded-lg text-[11px] font-bold border transition ${
+                              isActive
+                                ? 'bg-emerald-600 text-white border-emerald-600 shadow-xs'
+                                : 'bg-slate-50 text-slate-600 border-slate-200 hover:bg-emerald-50 hover:text-emerald-700'
+                            }`}
+                          >
+                            {preset.label}
+                          </button>
+                        );
+                      })}
+                    </div>
+                    <input
+                      type="text"
+                      value={newRequestForm.salary}
+                      onChange={(e) =>
+                        setNewRequestForm({ ...newRequestForm, salary: e.target.value })
+                      }
+                      placeholder="Custom Salary (e.g. 8,000 BDT)"
+                      className="px-3 py-1.5 bg-slate-50 border border-slate-200 rounded-xl font-semibold text-xs w-44"
+                    />
+                  </div>
+                </div>
+
+                {/* Collapsible Extra Optional Details */}
+                <details className="pt-2 border-t border-slate-100 group">
+                  <summary className="cursor-pointer select-none font-bold text-slate-500 hover:text-slate-800 text-[11px] py-1">
+                    + More Optional Details (Student, Guardian, Class, Phone, Notes)
+                  </summary>
+                  <div className="pt-3 space-y-3">
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                      <div>
+                        <label className="block font-bold text-slate-600 mb-1">Student Name</label>
+                        <input
+                          type="text"
+                          value={newRequestForm.studentName}
+                          onChange={(e) =>
+                            setNewRequestForm({ ...newRequestForm, studentName: e.target.value })
+                          }
+                          placeholder="e.g. Rakib"
+                          className="w-full p-2 bg-slate-50 border border-slate-200 rounded-xl font-semibold"
+                        />
+                      </div>
+                      <div>
+                        <label className="block font-bold text-slate-600 mb-1">Guardian Name</label>
+                        <input
+                          type="text"
+                          value={newRequestForm.guardianName}
+                          onChange={(e) =>
+                            setNewRequestForm({ ...newRequestForm, guardianName: e.target.value })
+                          }
+                          placeholder="e.g. Mr. Hasan"
+                          className="w-full p-2 bg-slate-50 border border-slate-200 rounded-xl font-semibold"
+                        />
+                      </div>
+                      <div>
+                        <label className="block font-bold text-slate-600 mb-1">
+                          Guardian Phone
+                        </label>
+                        <input
+                          type="text"
+                          value={newRequestForm.contact}
+                          onChange={(e) =>
+                            setNewRequestForm({ ...newRequestForm, contact: e.target.value })
+                          }
+                          placeholder="017XXXXXXXX"
+                          className="w-full p-2 bg-slate-50 border border-slate-200 rounded-xl font-semibold"
+                        />
+                      </div>
+                      <div>
+                        <label className="block font-bold text-slate-600 mb-1">Class / Grade</label>
+                        <select
+                          value={newRequestForm.className}
+                          onChange={(e) =>
+                            setNewRequestForm({ ...newRequestForm, className: e.target.value })
+                          }
+                          className="w-full p-2 bg-slate-50 border border-slate-200 rounded-xl font-semibold text-slate-800"
+                        >
+                          <option value="All Classes">All Classes</option>
+                          <option value="HSC 1st Year">HSC 1st Year</option>
+                          <option value="HSC 2nd Year">HSC 2nd Year</option>
+                          {CLASSES_LIST.map((c) => (
+                            <option key={c} value={c}>
+                              {c}
+                            </option>
+                          ))}
+                        </select>
+                      </div>
+                      <div>
+                        <label className="block font-bold text-slate-600 mb-1">Medium</label>
+                        <select
+                          value={newRequestForm.educationMedium || 'Any'}
+                          onChange={(e) =>
                             setNewRequestForm({
                               ...newRequestForm,
-                              areas: newRequestForm.areas.filter((item) => item !== a),
+                              educationMedium: e.target.value,
                             })
                           }
-                          className="hover:text-rose-900 font-bold"
+                          className="w-full p-2 bg-slate-50 border border-slate-200 rounded-xl font-semibold text-slate-800"
                         >
-                          &times;
-                        </button>
-                      </span>
-                    ))}
+                          <option value="Any">All Mediums (Any)</option>
+                          <option value="Bangla Version">Bangla Version / Medium</option>
+                          <option value="English Version">English Version</option>
+                          <option value="English Medium">English Medium (O/A Level)</option>
+                          <option value="Madrasa Medium">Madrasa Medium</option>
+                        </select>
+                      </div>
+                      <div>
+                        <label className="block font-bold text-slate-600 mb-1">Tuition Type</label>
+                        <select
+                          value={newRequestForm.tuitionType}
+                          onChange={(e) =>
+                            setNewRequestForm({ ...newRequestForm, tuitionType: e.target.value })
+                          }
+                          className="w-full p-2 bg-slate-50 border border-slate-200 rounded-xl font-semibold text-slate-800"
+                        >
+                          <option value="Any">All Types</option>
+                          <option value="Home Tuition">Home Tuition</option>
+                          <option value="Online Tuition">Online Tuition</option>
+                          <option value="Batch Tuition">Batch Tuition</option>
+                        </select>
+                      </div>
+                    </div>
+                    <div>
+                      <label className="block font-bold text-slate-600 mb-1">
+                        Preferred Department
+                      </label>
+                      <select
+                        value={newRequestForm.preferredDepartment}
+                        onChange={(e) =>
+                          setNewRequestForm({
+                            ...newRequestForm,
+                            preferredDepartment: e.target.value,
+                          })
+                        }
+                        className="w-full p-2 bg-slate-50 border border-slate-200 rounded-xl font-semibold text-slate-800"
+                      >
+                        <option value="All Departments">All Departments</option>
+                        {uniqueDepartments.map((d) => (
+                          <option key={d} value={d}>
+                            {d}
+                          </option>
+                        ))}
+                      </select>
+                    </div>
+                    <div>
+                      <label className="block font-bold text-slate-600 mb-1">Special Notes</label>
+                      <input
+                        type="text"
+                        value={newRequestForm.notes}
+                        onChange={(e) =>
+                          setNewRequestForm({ ...newRequestForm, notes: e.target.value })
+                        }
+                        placeholder="e.g. Evening time preferred..."
+                        className="w-full p-2 bg-slate-50 border border-slate-200 rounded-xl font-medium"
+                      />
+                    </div>
                   </div>
-                )}
+                </details>
+              </div>
 
-                <div className="mt-2.5">
-                  <span className="text-[11px] font-bold text-slate-400 block mb-1">
-                    Quick Select:
-                  </span>
-                  <div className="flex flex-wrap gap-1.5">
-                    {[
-                      'Wari',
-                      'Nazira Bazar',
-                      'Lalbagh',
-                      'Chankharpool',
-                      'Puran Dhaka',
-                      'Dhanmondi Shukrabad',
-                    ].map((loc) => (
+              {/* RIGHT: Tuition Status Action Panel (for Requests page & Messenger AI Chatbot) */}
+              <div className="lg:col-span-4 bg-slate-50 border-t lg:border-t-0 lg:border-l border-slate-200 p-4 sm:p-5 flex flex-col gap-3">
+                <div>
+                  <h4 className="font-extrabold text-xs text-slate-900 uppercase tracking-wide">
+                    Tuition Status
+                  </h4>
+                  <p className="text-[11px] text-slate-500 mt-0.5 leading-snug">
+                    এই স্ট্যাটাস দেখে Messenger AI Chatbot রিপ্লাই দিবে এবং Requests পেজে দেখাবে।
+                  </p>
+                </div>
+
+                <div className="flex flex-col gap-2">
+                  {TUITION_STATUS_OPTIONS.map((opt) => {
+                    const isSelected =
+                      getTuitionStatusMeta(newRequestForm.status).value === opt.value;
+                    return (
                       <button
-                        key={loc}
+                        key={opt.value}
                         type="button"
-                        onClick={() => {
-                          if (!newRequestForm.areas.includes(loc)) {
-                            setNewRequestForm({
-                              ...newRequestForm,
-                              areas: [...newRequestForm.areas, loc],
-                            });
-                          }
-                        }}
-                        className="px-2.5 py-1 bg-slate-50 hover:bg-emerald-50 text-slate-700 hover:text-emerald-700 border border-slate-200 rounded-lg text-[11px] font-semibold transition"
+                        onClick={() =>
+                          setNewRequestForm({ ...newRequestForm, status: opt.value })
+                        }
+                        className={`w-full px-3.5 py-3 rounded-xl border text-left transition flex items-center justify-between ${
+                          isSelected ? opt.activeClass : opt.idleClass
+                        }`}
                       >
-                        + {loc}
+                        <div className="flex items-center gap-2.5">
+                          <span
+                            className={`w-2.5 h-2.5 rounded-full flex-shrink-0 ${
+                              isSelected ? 'bg-white' : opt.dotClass
+                            }`}
+                          />
+                          <span className="text-xs font-extrabold">{opt.label}</span>
+                        </div>
+                        {isSelected && <Icon name="check" size={14} />}
                       </button>
-                    ))}
+                    );
+                  })}
+                </div>
+
+                <div className="mt-auto pt-3 border-t border-slate-200/80 text-[11px] text-slate-500 space-y-1">
+                  <div className="flex items-center justify-between">
+                    <span className="font-semibold">Selected:</span>
+                    <span
+                      className={`px-2 py-0.5 rounded-full border text-[10px] font-extrabold ${
+                        getTuitionStatusMeta(newRequestForm.status).badgeClass
+                      }`}
+                    >
+                      {getTuitionStatusMeta(newRequestForm.status).label}
+                    </span>
                   </div>
+                  <p className="text-[10px] text-slate-400">
+                    Code: <strong className="text-slate-700">{newRequestForm.code || '—'}</strong>
+                  </p>
                 </div>
-              </div>
-
-              {/* Row 6: Salary Budget Cap Slider & Presets */}
-              <div className="pt-2 border-t border-slate-100">
-                <div className="flex items-center justify-between mb-1.5">
-                  <label className="font-extrabold text-slate-800">Salary Budget Cap</label>
-                  <span className="text-xs font-mono font-extrabold text-emerald-600">
-                    {Number(newRequestForm.salaryBudgetCap) >= 25000
-                      ? newRequestForm.salary || 'Any Budget (Negotiable)'
-                      : `BDT ${Number(newRequestForm.salaryBudgetCap).toLocaleString()}/mo`}
-                  </span>
-                </div>
-                <input
-                  type="range"
-                  min="2000"
-                  max="25000"
-                  step="500"
-                  value={newRequestForm.salaryBudgetCap}
-                  onChange={(e) => {
-                    const val = Number(e.target.value);
-                    setNewRequestForm({
-                      ...newRequestForm,
-                      salaryBudgetCap: val,
-                      salary:
-                        val >= 25000 ? 'Negotiable' : `BDT ${val.toLocaleString()}/mo`,
-                    });
-                  }}
-                  className="w-full accent-emerald-600 cursor-pointer"
-                />
-                <div className="flex flex-wrap items-center justify-between gap-2 mt-2">
-                  <div className="flex flex-wrap gap-1.5">
-                    {[
-                      { label: 'Any', val: 25000, text: 'Negotiable' },
-                      { label: '3-5,000', val: 5000, text: '3-5,000' },
-                      { label: '4-7,000', val: 7000, text: '4-7,000' },
-                      { label: '6-10,000', val: 10000, text: '6-10,000' },
-                    ].map((preset) => {
-                      const isActive = newRequestForm.salary === preset.text;
-                      return (
-                        <button
-                          key={preset.label}
-                          type="button"
-                          onClick={() =>
-                            setNewRequestForm({
-                              ...newRequestForm,
-                              salaryBudgetCap: preset.val,
-                              salary: preset.text,
-                            })
-                          }
-                          className={`px-2.5 py-1 rounded-lg text-[11px] font-bold border transition ${
-                            isActive
-                              ? 'bg-emerald-600 text-white border-emerald-600 shadow-xs'
-                              : 'bg-slate-50 text-slate-600 border-slate-200 hover:bg-emerald-50 hover:text-emerald-700'
-                          }`}
-                        >
-                          {preset.label}
-                        </button>
-                      );
-                    })}
-                  </div>
-                  <input
-                    type="text"
-                    value={newRequestForm.salary}
-                    onChange={(e) =>
-                      setNewRequestForm({ ...newRequestForm, salary: e.target.value })
-                    }
-                    placeholder="Custom Salary (e.g. 8,000 BDT)"
-                    className="px-3 py-1.5 bg-slate-50 border border-slate-200 rounded-xl font-semibold text-xs w-44"
-                  />
-                </div>
-              </div>
-
-              {/* Row 7: Tuition Type & Preferred Days */}
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-2 border-t border-slate-100">
-                <div>
-                  <label className="block font-extrabold text-slate-800 mb-1.5">
-                    Tuition Type
-                  </label>
-                  <select
-                    value={newRequestForm.tuitionType}
-                    onChange={(e) =>
-                      setNewRequestForm({ ...newRequestForm, tuitionType: e.target.value })
-                    }
-                    className="w-full p-2.5 bg-slate-50 border border-slate-200 rounded-xl font-semibold text-slate-800"
-                  >
-                    <option value="Any">All Types</option>
-                    <option value="Home Tuition">Home Tuition</option>
-                    <option value="Online Tuition">Online Tuition</option>
-                    <option value="Batch Tuition">Batch Tuition</option>
-                  </select>
-                </div>
-
-                <div>
-                  <label className="block font-extrabold text-slate-800 mb-1.5">
-                    Preferred Days
-                  </label>
-                  <select
-                    value={newRequestForm.preferredDays}
-                    onChange={(e) =>
-                      setNewRequestForm({ ...newRequestForm, preferredDays: e.target.value })
-                    }
-                    className="w-full p-2.5 bg-slate-50 border border-slate-200 rounded-xl font-semibold text-slate-800"
-                  >
-                    <option value="Any">Any Days</option>
-                    <option value="3 Days/Week">3 Days/Week</option>
-                    <option value="4 Days/Week">4 Days/Week</option>
-                    <option value="5 Days/Week">5 Days/Week</option>
-                    <option value="6 Days/Week">6 Days/Week</option>
-                  </select>
-                </div>
-              </div>
-
-              {/* Row 8: Special Notes / Extra Requirements */}
-              <div>
-                <label className="block font-extrabold text-slate-800 mb-1.5">
-                  Special Notes / Extra Requirements (ঐচ্ছিক)
-                </label>
-                <input
-                  type="text"
-                  value={newRequestForm.notes}
-                  onChange={(e) =>
-                    setNewRequestForm({ ...newRequestForm, notes: e.target.value })
-                  }
-                  placeholder="e.g. Experienced female tutor needed, evening time preferred..."
-                  className="w-full p-2.5 bg-slate-50 border border-slate-200 rounded-xl font-medium"
-                />
               </div>
             </div>
 
@@ -8148,13 +8422,13 @@ export default function App() {
                   setAddRequestModalOpen(false);
                   setEditingRequestId(null);
                 }}
-                className="px-4 py-2 rounded-xl text-xs font-semibold text-slate-600"
+                className="px-4 py-2 rounded-xl text-xs font-semibold text-slate-600 hover:bg-slate-200/70 transition"
               >
                 Cancel
               </button>
               <button
                 onClick={handleAddManualRequest}
-                className="px-5 py-2 bg-indigo-600 hover:bg-indigo-700 text-white rounded-xl text-xs font-bold"
+                className="px-5 py-2 bg-indigo-600 hover:bg-indigo-700 text-white rounded-xl text-xs font-bold shadow-sm transition"
               >
                 {editingRequestId !== null ? 'Update Request' : 'Save Request'}
               </button>
