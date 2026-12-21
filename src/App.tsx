@@ -2240,6 +2240,8 @@ export default function App() {
   // ============================================================================
   const [tuitionRequests, setTuitionRequests] = useState<TuitionRequest[]>([]);
   const [requestStatusFilter, setRequestStatusFilter] = useState<string>('all');
+  const [selectedRequestForDetails, setSelectedRequestForDetails] =
+    useState<TuitionRequest | null>(null);
   const [addRequestModalOpen, setAddRequestModalOpen] = useState(false);
   const [editingRequestId, setEditingRequestId] = useState<number | string | null>(null);
   const initialRequestForm = {
@@ -3231,6 +3233,11 @@ export default function App() {
     setTuitionRequests((prev) =>
       prev.map((r) => (r.id === req.id ? { ...r, status: normalizedStatus } : r))
     );
+    setSelectedRequestForDetails((prev) =>
+      prev && (prev.id === req.id || prev.code === req.code)
+        ? { ...prev, status: normalizedStatus }
+        : prev
+    );
     const cleanNoteParts = [
       req.educationMedium && req.educationMedium !== 'Any'
         ? `[EDU_BG:${req.educationMedium}]`
@@ -3427,6 +3434,9 @@ export default function App() {
   // Delete Request Handler (Deletes directly from Supabase guardian_requests)
   const handleDeleteRequest = async (reqId: number | string) => {
     setTuitionRequests((prev) => prev.filter((r) => r.id !== reqId && r.code !== reqId));
+    setSelectedRequestForDetails((prev) =>
+      prev && (prev.id === reqId || prev.code === reqId) ? null : prev
+    );
     const client = getSupabaseClient();
     if (client) {
       const { error } = await client
@@ -6087,7 +6097,17 @@ export default function App() {
                   return (
                     <div
                       key={req.id}
-                      className="bg-white rounded-2xl border border-slate-200/90 p-3 sm:p-4 shadow-sm space-y-2.5 max-w-4xl"
+                      onClick={() => setSelectedRequestForDetails(req)}
+                      role="button"
+                      tabIndex={0}
+                      onKeyDown={(e) => {
+                        if (e.key === 'Enter' || e.key === ' ') {
+                          e.preventDefault();
+                          setSelectedRequestForDetails(req);
+                        }
+                      }}
+                      title="Click to view full details"
+                      className="bg-white rounded-2xl border border-slate-200/90 hover:border-emerald-300 hover:shadow-md p-3 sm:p-4 shadow-sm space-y-2.5 max-w-4xl cursor-pointer transition text-left"
                     >
                       <div className="flex flex-wrap items-center justify-between gap-2">
                         <div className="flex flex-wrap items-center gap-1.5">
@@ -6126,14 +6146,21 @@ export default function App() {
                           </span>
                           <button
                             type="button"
-                            onClick={() => handleOpenEditRequestModal(req)}
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              handleOpenEditRequestModal(req);
+                            }}
                             title="Edit Request"
                             className="p-1.5 rounded-lg text-slate-500 hover:text-indigo-600 hover:bg-indigo-50 transition"
                           >
                             <Icon name="edit" size={14} />
                           </button>
                           <button
-                            onClick={() => handleDeleteRequest(req.id)}
+                            type="button"
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              handleDeleteRequest(req.id);
+                            }}
                             title="Delete Request from Supabase"
                             className="p-1.5 rounded-lg text-slate-400 hover:text-rose-600 hover:bg-rose-50 transition"
                           >
@@ -6222,7 +6249,10 @@ export default function App() {
                               <button
                                 key={opt.value}
                                 type="button"
-                                onClick={() => handleUpdateRequestStatus(req, opt.value)}
+                                onClick={(e) => {
+                                  e.stopPropagation();
+                                  handleUpdateRequestStatus(req, opt.value);
+                                }}
                                 className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-[10px] font-extrabold border transition ${
                                   isSelected ? opt.activeClass : opt.idleClass
                                 }`}
@@ -6238,7 +6268,9 @@ export default function App() {
                           })}
                         </div>
                         <button
-                          onClick={() => {
+                          type="button"
+                          onClick={(e) => {
+                            e.stopPropagation();
                             handleMatchFromRequest(req);
                             setIsMobileFiltersOpen(false);
                           }}
@@ -7519,6 +7551,284 @@ export default function App() {
           </nav>
         )}
       </div>
+
+      {/* ==================================================================== */}
+      {/* GUARDIAN REQUEST DETAILS MODAL                                       */}
+      {/* ==================================================================== */}
+      {selectedRequestForDetails && (() => {
+        const req = selectedRequestForDetails;
+        const statusMeta = getTuitionStatusMeta(req.status);
+        const formattedSummary = [
+          `Tuition Code: ${req.code}`,
+          `Status: ${statusMeta.label}`,
+          `Location: ${req.location}`,
+          `Subjects: ${(req.subjects || []).join(', ') || 'Not Specified'}`,
+          `Days: ${req.preferredDays || req.schedule}`,
+          `Salary: ${req.salary || 'Negotiable'}`,
+          `Teacher Gender: ${req.preferredGender || 'Any'}`,
+          `University Preference: ${req.preferredVarsity || 'All Universities'}`,
+          req.className ? `Class: ${req.className}` : '',
+          req.educationMedium && req.educationMedium !== 'Any'
+            ? `Medium: ${req.educationMedium}`
+            : '',
+          req.preferredDepartment && req.preferredDepartment !== 'All Departments'
+            ? `Department: ${req.preferredDepartment}`
+            : '',
+          req.tuitionType ? `Tuition Type: ${req.tuitionType}` : '',
+          req.studentName && req.studentName !== 'Student' ? `Student: ${req.studentName}` : '',
+          req.guardianName && req.guardianName !== 'Guardian' ? `Guardian: ${req.guardianName}` : '',
+          req.contact && req.contact !== 'Not Provided' ? `Contact: ${req.contact}` : '',
+          req.notes && req.notes !== '""' ? `Notes: ${req.notes}` : '',
+        ]
+          .filter(Boolean)
+          .join('\n');
+
+        return (
+          <div
+            onClick={() => setSelectedRequestForDetails(null)}
+            className="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-3 sm:p-4"
+          >
+            <div
+              onClick={(e) => e.stopPropagation()}
+              className="bg-white rounded-2xl max-w-2xl w-full max-h-[88dvh] shadow-2xl border border-slate-200 flex flex-col overflow-hidden"
+            >
+              {/* Header */}
+              <div className="p-4 sm:p-5 bg-slate-900 text-white flex items-start justify-between gap-3">
+                <div className="flex items-start gap-3 min-w-0">
+                  <div className="h-10 w-10 rounded-xl bg-emerald-500/20 text-emerald-400 flex items-center justify-center flex-shrink-0">
+                    <Icon name="inbox" size={20} />
+                  </div>
+                  <div className="min-w-0">
+                    <div className="flex flex-wrap items-center gap-2">
+                      <span className="px-2.5 py-0.5 rounded-full bg-white text-slate-900 text-xs font-extrabold">
+                        {req.code}
+                      </span>
+                      <span
+                        className={`inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full border text-[11px] font-extrabold ${statusMeta.badgeClass}`}
+                      >
+                        <span className={`w-1.5 h-1.5 rounded-full ${statusMeta.dotClass}`} />
+                        {statusMeta.label}
+                      </span>
+                    </div>
+                    <h3 className="font-bold text-base mt-1 truncate">
+                      {req.studentName || 'Tuition Request'}
+                      {req.guardianName && req.guardianName !== 'Guardian'
+                        ? ` • Guardian: ${req.guardianName}`
+                        : ''}
+                    </h3>
+                  </div>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setSelectedRequestForDetails(null)}
+                  className="text-slate-400 hover:text-white p-1"
+                >
+                  <Icon name="x" size={18} />
+                </button>
+              </div>
+
+              {/* Body */}
+              <div className="p-4 sm:p-5 overflow-y-auto space-y-4 text-xs">
+                {/* Status Switcher */}
+                <div className="bg-slate-50 border border-slate-200/80 rounded-xl p-3 flex flex-wrap items-center justify-between gap-2">
+                  <span className="font-extrabold text-slate-700 text-[11px] uppercase tracking-wide">
+                    Tuition Status
+                  </span>
+                  <div className="flex flex-wrap gap-1.5">
+                    {TUITION_STATUS_OPTIONS.map((opt) => {
+                      const isSelected = statusMeta.value === opt.value;
+                      return (
+                        <button
+                          key={opt.value}
+                          type="button"
+                          onClick={() => handleUpdateRequestStatus(req, opt.value)}
+                          className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-[11px] font-extrabold border transition ${
+                            isSelected ? opt.activeClass : opt.idleClass
+                          }`}
+                        >
+                          <span
+                            className={`w-1.5 h-1.5 rounded-full ${
+                              isSelected ? 'bg-white' : opt.dotClass
+                            }`}
+                          />
+                          <span>{opt.label}</span>
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+
+                {/* Primary Guardian Details */}
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                  <div className="p-3 rounded-xl bg-slate-50/70 border border-slate-100">
+                    <span className="text-[10px] font-bold text-slate-400 uppercase block mb-0.5">
+                      Location / Tuition Area(s)
+                    </span>
+                    <span className="font-extrabold text-slate-900 text-sm flex items-center gap-1.5">
+                      <Icon name="mapPin" size={14} className="text-rose-500 flex-shrink-0" />
+                      <span>{req.location || 'Not Specified'}</span>
+                    </span>
+                  </div>
+                  <div className="p-3 rounded-xl bg-emerald-50/60 border border-emerald-100">
+                    <span className="text-[10px] font-bold text-emerald-700 uppercase block mb-0.5">
+                      Salary
+                    </span>
+                    <span className="font-extrabold text-emerald-800 text-sm">
+                      {req.salary || 'Negotiable'}
+                    </span>
+                  </div>
+                  <div className="p-3 rounded-xl bg-slate-50/70 border border-slate-100">
+                    <span className="text-[10px] font-bold text-slate-400 uppercase block mb-0.5">
+                      Days / Schedule
+                    </span>
+                    <span className="font-extrabold text-slate-900 text-sm">
+                      {req.preferredDays || req.schedule || 'Any Days'}
+                    </span>
+                  </div>
+                  <div className="p-3 rounded-xl bg-slate-50/70 border border-slate-100">
+                    <span className="text-[10px] font-bold text-slate-400 uppercase block mb-0.5">
+                      Male or Female (Teacher Gender)
+                    </span>
+                    <span className="font-extrabold text-slate-900 text-sm">
+                      {req.preferredGender || 'Any'}
+                    </span>
+                  </div>
+                  <div className="p-3 rounded-xl bg-slate-50/70 border border-slate-100 sm:col-span-2">
+                    <span className="text-[10px] font-bold text-slate-400 uppercase block mb-0.5">
+                      Teacher University Preference
+                    </span>
+                    <span className="font-extrabold text-slate-900 text-sm flex items-center gap-1.5">
+                      <Icon name="graduationCap" size={14} className="text-indigo-500 flex-shrink-0" />
+                      <span>{req.preferredVarsity || 'All Universities'}</span>
+                    </span>
+                  </div>
+                </div>
+
+                {/* Subjects */}
+                <div className="p-3 rounded-xl bg-slate-50/70 border border-slate-100">
+                  <span className="text-[10px] font-bold text-slate-400 uppercase block mb-1.5">
+                    Subjects
+                  </span>
+                  {req.subjects && req.subjects.length > 0 ? (
+                    <div className="flex flex-wrap gap-1.5">
+                      {req.subjects.map((subj) => (
+                        <span
+                          key={subj}
+                          className="px-2.5 py-1 rounded-full bg-emerald-50 border border-emerald-200 text-emerald-700 text-xs font-bold"
+                        >
+                          {subj}
+                        </span>
+                      ))}
+                    </div>
+                  ) : (
+                    <span className="text-slate-400 font-semibold">Not Specified</span>
+                  )}
+                </div>
+
+                {/* Additional Information */}
+                <div className="grid grid-cols-2 sm:grid-cols-3 gap-2.5 pt-2 border-t border-slate-100">
+                  <div>
+                    <span className="text-[10px] text-slate-400 font-bold block">Class / Grade</span>
+                    <span className="font-bold text-slate-800">{req.className || '—'}</span>
+                  </div>
+                  <div>
+                    <span className="text-[10px] text-slate-400 font-bold block">Medium</span>
+                    <span className="font-bold text-slate-800">{req.educationMedium || 'Any'}</span>
+                  </div>
+                  <div>
+                    <span className="text-[10px] text-slate-400 font-bold block">Tuition Type</span>
+                    <span className="font-bold text-slate-800">{req.tuitionType || 'Home Tuition'}</span>
+                  </div>
+                  <div>
+                    <span className="text-[10px] text-slate-400 font-bold block">Department</span>
+                    <span className="font-bold text-slate-800">
+                      {req.preferredDepartment || 'All Departments'}
+                    </span>
+                  </div>
+                  <div>
+                    <span className="text-[10px] text-slate-400 font-bold block">Student Name</span>
+                    <span className="font-bold text-slate-800">{req.studentName || '—'}</span>
+                  </div>
+                  <div>
+                    <span className="text-[10px] text-slate-400 font-bold block">Guardian Name</span>
+                    <span className="font-bold text-slate-800">{req.guardianName || '—'}</span>
+                  </div>
+                  {req.contact && req.contact !== 'Not Provided' && (
+                    <div className="col-span-2 sm:col-span-3 pt-1">
+                      <span className="text-[10px] text-slate-400 font-bold block">
+                        Guardian Contact (Phone)
+                      </span>
+                      <span className="font-mono font-bold text-emerald-700 flex items-center gap-1.5">
+                        <Icon name="phone" size={13} />
+                        <span>{req.contact}</span>
+                      </span>
+                    </div>
+                  )}
+                </div>
+
+                {req.notes && req.notes !== '""' && (
+                  <div className="p-3 rounded-xl bg-amber-50/70 border border-amber-200/80">
+                    <span className="text-[10px] font-bold text-amber-700 uppercase block mb-0.5">
+                      Special Notes
+                    </span>
+                    <p className="text-slate-700 font-medium leading-relaxed">{req.notes}</p>
+                  </div>
+                )}
+              </div>
+
+              {/* Footer */}
+              <div className="p-3.5 sm:p-4 border-t border-slate-100 bg-slate-50 flex flex-wrap items-center justify-between gap-2">
+                <div className="flex items-center gap-2">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      copyToClipboardSafe(formattedSummary);
+                      triggerToast(`${req.code} ডিটেইলস কপি করা হয়েছে!`);
+                    }}
+                    className="px-3.5 py-2 rounded-xl bg-white hover:bg-slate-100 text-slate-700 border border-slate-200 text-xs font-bold flex items-center gap-1.5 transition"
+                  >
+                    <Icon name="copy" size={13} />
+                    <span>Copy Details</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setSelectedRequestForDetails(null);
+                      handleOpenEditRequestModal(req);
+                    }}
+                    className="px-3.5 py-2 rounded-xl bg-indigo-50 hover:bg-indigo-100 text-indigo-700 border border-indigo-200 text-xs font-bold flex items-center gap-1.5 transition"
+                  >
+                    <Icon name="edit" size={13} />
+                    <span>Edit</span>
+                  </button>
+                </div>
+
+                <div className="flex items-center gap-2">
+                  <button
+                    type="button"
+                    onClick={() => setSelectedRequestForDetails(null)}
+                    className="px-3.5 py-2 rounded-xl text-xs font-semibold text-slate-600 hover:bg-slate-200/60 transition"
+                  >
+                    Close
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setSelectedRequestForDetails(null);
+                      handleMatchFromRequest(req);
+                      setIsMobileFiltersOpen(false);
+                    }}
+                    className="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-extrabold flex items-center gap-1.5 shadow-sm transition"
+                  >
+                    <Icon name="compass" size={13} />
+                    <span>Match Tutors Now</span>
+                  </button>
+                </div>
+              </div>
+            </div>
+          </div>
+        );
+      })()}
 
       {/* ==================================================================== */}
       {/* TUTOR PROFILE MODAL                                                  */}
