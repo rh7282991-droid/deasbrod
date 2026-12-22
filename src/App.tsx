@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useMemo, useCallback } from 'react';
+import React, { useState, useEffect, useMemo, useCallback, useRef } from 'react';
 import { createClient, SupabaseClient } from '@supabase/supabase-js';
 
 // ============================================================================
@@ -330,6 +330,12 @@ const Icon = ({
     laptop: (
       <>
         <path d="M20 16V7a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v9m16 0H4m16 0 1.28 2.55a1 1 0 0 1-.9 1.45H3.62a1 1 0 0 1-.9-1.45L4 16" />
+      </>
+    ),
+    shield: (
+      <>
+        <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z" />
+        <path d="m9 12 2 2 4-4" />
       </>
     ),
   };
@@ -2182,6 +2188,13 @@ export default function App() {
   const [, setIsLoadingDb] = useState(false);
   const [lastSheetSyncTime, setLastSheetSyncTime] = useState<string | null>(null);
 
+  // Anti-Screenshot & Content Protection Guard State
+  const [isScreenProtected, setIsScreenProtected] = useState(false);
+  const [screenGuardReason, setScreenGuardReason] = useState<
+    'capture' | 'blur'
+  >('blur');
+  const captureLockRef = useRef(false);
+
   // Guardian Requirements Draft & Applied Filter State
   const defaultRequirementsState: RequirementsState = {
     guardianName: 'Mr. Hasan',
@@ -3186,6 +3199,82 @@ export default function App() {
     fetchRequestsFromSupabase,
     fetchPaymentsFromSupabase,
   ]);
+
+  // Anti-Screenshot Guard (Blackout on PrintScreen, screenshot shortcuts, tab hide, or window blur)
+  useEffect(() => {
+    const clearClipboardBestEffort = () => {
+      try {
+        if (navigator.clipboard && typeof navigator.clipboard.writeText === 'function') {
+          navigator.clipboard.writeText('').catch(() => {});
+        }
+      } catch {
+        // ignore clipboard permission errors
+      }
+    };
+
+    const triggerCaptureShield = () => {
+      captureLockRef.current = true;
+      setScreenGuardReason('capture');
+      setIsScreenProtected(true);
+      clearClipboardBestEffort();
+    };
+
+    const handleKeyDown = (e: KeyboardEvent) => {
+      const key = (e.key || '').toLowerCase();
+      const isPrintScreen = e.key === 'PrintScreen' || e.code === 'PrintScreen';
+      const isMacScreenshot = e.metaKey && e.shiftKey && ['3', '4', '5', '6', 's'].includes(key);
+      const isWinSnip = (e.ctrlKey || e.metaKey) && e.shiftKey && key === 's';
+
+      if (isPrintScreen || isMacScreenshot || isWinSnip) {
+        e.preventDefault();
+        e.stopPropagation();
+        triggerCaptureShield();
+      }
+    };
+
+    const handleKeyUp = (e: KeyboardEvent) => {
+      if (e.key === 'PrintScreen' || e.code === 'PrintScreen') {
+        e.preventDefault();
+        triggerCaptureShield();
+      }
+    };
+
+    const handleVisibilityChange = () => {
+      if (document.hidden) {
+        setScreenGuardReason('blur');
+        setIsScreenProtected(true);
+      } else if (!captureLockRef.current) {
+        setIsScreenProtected(false);
+      }
+    };
+
+    const handleWindowBlur = () => {
+      if (!captureLockRef.current) {
+        setScreenGuardReason('blur');
+      }
+      setIsScreenProtected(true);
+    };
+
+    const handleWindowFocus = () => {
+      if (!document.hidden && !captureLockRef.current) {
+        setIsScreenProtected(false);
+      }
+    };
+
+    document.addEventListener('visibilitychange', handleVisibilityChange);
+    window.addEventListener('keydown', handleKeyDown, true);
+    window.addEventListener('keyup', handleKeyUp, true);
+    window.addEventListener('blur', handleWindowBlur);
+    window.addEventListener('focus', handleWindowFocus);
+
+    return () => {
+      document.removeEventListener('visibilitychange', handleVisibilityChange);
+      window.removeEventListener('keydown', handleKeyDown, true);
+      window.removeEventListener('keyup', handleKeyUp, true);
+      window.removeEventListener('blur', handleWindowBlur);
+      window.removeEventListener('focus', handleWindowFocus);
+    };
+  }, []);
 
   // Open Edit Request Modal (pre-fills existing Guardian Request data)
   const handleOpenEditRequestModal = (req: TuitionRequest) => {
@@ -9181,6 +9270,42 @@ export default function App() {
               </button>
             </div>
           </div>
+        </div>
+      )}
+
+      {/* Anti-Screenshot Blackout Overlay */}
+      {isScreenProtected && (
+        <div
+          onClick={() => {
+            captureLockRef.current = false;
+            setIsScreenProtected(false);
+          }}
+          className="fixed inset-0 z-[9999] bg-slate-950 text-white flex flex-col items-center justify-center p-6 text-center select-none"
+        >
+          <div className="w-16 h-16 rounded-2xl bg-rose-500/20 border border-rose-500/40 text-rose-400 flex items-center justify-center mb-4">
+            <Icon name="shield" size={30} />
+          </div>
+          <h3 className="text-xl font-extrabold tracking-tight">
+            {screenGuardReason === 'capture'
+              ? 'স্ক্রিনশট ব্লক করা হয়েছে'
+              : 'স্ক্রিন সুরক্ষিত রয়েছে'}
+          </h3>
+          <p className="text-xs sm:text-sm text-slate-400 max-w-sm mt-2 leading-relaxed">
+            {screenGuardReason === 'capture'
+              ? 'নিরাপত্তার কারণে এই পেজের স্ক্রিনশট নেওয়া নিষিদ্ধ।'
+              : 'অন্য ট্যাব বা অ্যাপে যাওয়ার কারণে নিরাপত্তার জন্য তথ্য লুকিয়ে রাখা হয়েছে।'}
+          </p>
+          <button
+            type="button"
+            onClick={(e) => {
+              e.stopPropagation();
+              captureLockRef.current = false;
+              setIsScreenProtected(false);
+            }}
+            className="mt-6 px-5 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-extrabold transition shadow-lg"
+          >
+            ফিরে আসুন (Resume)
+          </button>
         </div>
       )}
     </div>
