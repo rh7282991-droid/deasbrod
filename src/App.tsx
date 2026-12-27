@@ -2956,9 +2956,16 @@ export default function App() {
               .order('id', { ascending: false }),
           ]);
 
-        // Merge rows from payments_ledger and assigned_teachers by id or code+tutorPhone
+        // Merge rows from payments_ledger and assigned_teachers, dropping "Pending Tutor" placeholders when a real tutor exists for the same code
+        const isPendingPlaceholder = (row: Record<string, unknown>) => {
+          const n = String(row.tutorName || row.tutor_name || '').trim().toLowerCase();
+          const p = String(row.tutorPhone || row.tutor_phone || '').trim();
+          return (!n || n === 'pending tutor' || n === 'pending') && !p;
+        };
+
         const combinedRows: Array<Record<string, unknown>> = [];
         const seenKeys = new Set<string>();
+        const codesWithRealTutor = new Set<string>();
 
         const sourceRows = [
           ...(Array.isArray(assignedData) ? assignedData : []),
@@ -2966,6 +2973,21 @@ export default function App() {
         ];
 
         for (const row of sourceRows) {
+          const c = String(row.code || row.tuitionCode || row.tuition_code || '')
+            .trim()
+            .toLowerCase();
+          if (c && !isPendingPlaceholder(row)) {
+            codesWithRealTutor.add(c);
+          }
+        }
+
+        for (const row of sourceRows) {
+          const c = String(row.code || row.tuitionCode || row.tuition_code || '')
+            .trim()
+            .toLowerCase();
+          if (c && isPendingPlaceholder(row) && codesWithRealTutor.has(c)) {
+            continue;
+          }
           const key = `${row.id || ''}_${row.code || ''}_${row.tutorPhone || ''}`;
           if (!seenKeys.has(key)) {
             seenKeys.add(key);
@@ -3329,13 +3351,23 @@ export default function App() {
 
     const client = getSupabaseClient();
     if (client) {
-      // Double-check Supabase so we don't duplicate across reloads/tabs
-      const { data: existingRows } = await client
-        .from('assigned_teachers')
-        .select('id, code')
-        .ilike('code', codeKey)
-        .limit(1);
-      if (Array.isArray(existingRows) && existingRows.length > 0) {
+      // Double-check both assigned_teachers & payments_ledger so we don't duplicate across reloads/tabs
+      const [{ data: existingAssigned }, { data: existingLedger }] = await Promise.all([
+        client
+          .from('assigned_teachers')
+          .select('id, code')
+          .ilike('code', codeKey)
+          .limit(1),
+        client
+          .from(supabaseConfig.paymentsTableName)
+          .select('id, code')
+          .ilike('code', codeKey)
+          .limit(1),
+      ]);
+      if (
+        (Array.isArray(existingAssigned) && existingAssigned.length > 0) ||
+        (Array.isArray(existingLedger) && existingLedger.length > 0)
+      ) {
         return false;
       }
     }
@@ -3842,22 +3874,51 @@ export default function App() {
       status: due <= 0 ? 'paid' : 'due',
     };
 
+    const isSavingRealTutor =
+      dbPayload.tutorName.toLowerCase() !== 'pending tutor' &&
+      dbPayload.tutorName.toLowerCase() !== 'pending';
+    const isPendingRecord = (r: { tutorName?: unknown; tutorPhone?: unknown }) => {
+      const n = String(r.tutorName || '').trim().toLowerCase();
+      const p = String(r.tutorPhone || '').trim();
+      return (!n || n === 'pending tutor' || n === 'pending') && !p;
+    };
+    const codeKeyLower = dbPayload.code.trim().toLowerCase();
+    const existingPendingLocal =
+      editingPaymentId === null && isSavingRealTutor
+        ? paymentRecords.find(
+            (p) =>
+              String(p.tuitionCode || '').trim().toLowerCase() === codeKeyLower &&
+              isPendingRecord(p)
+          ) || null
+        : null;
+    const effectiveEditId = editingPaymentId ?? existingPendingLocal?.id ?? null;
+
     const client = getSupabaseClient();
     if (client) {
-      if (editingPaymentId !== null) {
+      if (effectiveEditId !== null) {
         const [{ error: err1 }, { error: err2 }] = await Promise.all([
           client
             .from(supabaseConfig.paymentsTableName)
             .update(dbPayload)
-            .eq('id', editingPaymentId),
+            .eq('id', effectiveEditId),
           client
             .from('assigned_teachers')
             .update(dbPayload)
-            .eq('id', editingPaymentId),
+            .eq('id', effectiveEditId),
         ]);
         if (err1 && err2) {
           triggerToast(`Supabase Update Error: ${err1.message}`);
           return;
+        }
+        // Ensure both tables have the updated record if the placeholder only existed in one table
+        if (err1 && !err2) {
+          await client
+            .from(supabaseConfig.paymentsTableName)
+            .upsert([{ ...dbPayload, id: effectiveEditId }]);
+        } else if (err2 && !err1) {
+          await client
+            .from('assigned_teachers')
+            .upsert([{ ...dbPayload, id: effectiveEditId }]);
         }
       } else {
         const { data: insertedRows, error: err1 } = await client
@@ -3876,10 +3937,46 @@ export default function App() {
           return;
         }
       }
+
+      // Clean up any leftover "Pending Tutor" placeholder rows for the same tuition code
+      if (isSavingRealTutor && dbPayload.code.trim()) {
+        const [{ data: pendingAssigned }, { data: pendingLedger }] = await Promise.all([
+          client
+            .from('assigned_teachers')
+            .select('id, tutorName, tutorPhone')
+            .ilike('code', dbPayload.code.trim()),
+          client
+            .from(supabaseConfig.paymentsTableName)
+            .select('id, tutorName, tutorPhone')
+            .ilike('code', dbPayload.code.trim()),
+        ]);
+        const dupIds = new Set<string | number>();
+        [
+          ...(Array.isArray(pendingAssigned) ? pendingAssigned : []),
+          ...(Array.isArray(pendingLedger) ? pendingLedger : []),
+        ].forEach((row: Record<string, unknown>) => {
+          const rid = row.id as string | number | undefined;
+          if (
+            rid !== undefined &&
+            rid !== null &&
+            String(rid) !== String(effectiveEditId ?? '') &&
+            isPendingRecord(row)
+          ) {
+            dupIds.add(rid);
+          }
+        });
+        for (const dupId of dupIds) {
+          await Promise.all([
+            client.from('assigned_teachers').delete().eq('id', dupId),
+            client.from(supabaseConfig.paymentsTableName).delete().eq('id', dupId),
+          ]);
+        }
+      }
+
       await fetchPaymentsFromSupabase(true);
     } else {
       const item: PaymentRecord = {
-        id: editingPaymentId ?? Date.now(),
+        id: effectiveEditId ?? Date.now(),
         tuitionCode: dbPayload.code,
         tutorName: dbPayload.tutorName,
         tutorPhone: dbPayload.tutorPhone,
@@ -3901,9 +3998,19 @@ export default function App() {
         paymentNote: newPaymentForm.paymentNote.trim(),
         status: due <= 0 ? 'Fully Paid' : 'Pending Due',
       };
-      if (editingPaymentId !== null) {
+      if (effectiveEditId !== null) {
         setPaymentRecords((prev) =>
-          prev.map((p) => (p.id === editingPaymentId ? item : p))
+          prev
+            .filter(
+              (p) =>
+                p.id === effectiveEditId ||
+                !(
+                  isSavingRealTutor &&
+                  String(p.tuitionCode || '').trim().toLowerCase() === codeKeyLower &&
+                  isPendingRecord(p)
+                )
+            )
+            .map((p) => (p.id === effectiveEditId ? item : p))
         );
       } else {
         setPaymentRecords((prev) => [item, ...prev]);
@@ -3916,8 +4023,8 @@ export default function App() {
     });
     setAddPaymentModalOpen(false);
     triggerToast(
-      editingPaymentId !== null
-        ? 'রেকর্ড সুপাবেসে (assigned_teachers ও payments_ledger) আপডেট হয়েছে!'
+      effectiveEditId !== null
+        ? 'টিচার সফলভাবে আপডেট ও Assigned Teachers-এ সংরক্ষিত হয়েছে!'
         : 'টিচার ও পেমেন্ট রেকর্ড সুপাবেসে সংরক্ষিত হয়েছে!'
     );
   };
@@ -6150,12 +6257,23 @@ export default function App() {
                           </button>
                           <button
                             onClick={() => {
-                              setEditingPaymentId(null);
+                              const targetCode =
+                                appliedRequirements.batchCode ||
+                                `AT${Math.floor(1000 + Math.random() * 9000)}`;
+                              const existingPending = paymentRecords.find((p) => {
+                                const n = String(p.tutorName || '').trim().toLowerCase();
+                                const ph = String(p.tutorPhone || '').trim();
+                                return (
+                                  String(p.tuitionCode || '').trim().toLowerCase() ===
+                                    targetCode.trim().toLowerCase() &&
+                                  (!n || n === 'pending tutor' || n === 'pending') &&
+                                  !ph
+                                );
+                              });
+                              setEditingPaymentId(existingPending ? existingPending.id : null);
                               setNewPaymentForm({
                                 ...initialPaymentForm,
-                                tuitionCode:
-                                  appliedRequirements.batchCode ||
-                                  `AT${Math.floor(1000 + Math.random() * 9000)}`,
+                                tuitionCode: targetCode,
                                 tutorName: tutor.name,
                                 tutorPhone: tutor.phone,
                                 tutorUniversity: `${tutor.university}${
@@ -6164,14 +6282,29 @@ export default function App() {
                                     : ''
                                 }`,
                                 studentName:
-                                  appliedRequirements.guardianName &&
-                                  appliedRequirements.guardianName !== 'Mr. Hasan'
+                                  existingPending?.studentName &&
+                                  existingPending.studentName !== 'Student'
+                                    ? existingPending.studentName
+                                    : appliedRequirements.guardianName &&
+                                      appliedRequirements.guardianName !== 'Mr. Hasan'
                                     ? appliedRequirements.guardianName
-                                    : '',
+                                    : existingPending?.studentName || '',
                                 area:
-                                  appliedRequirements.selectedAreas.length > 0
+                                  existingPending?.area ||
+                                  (appliedRequirements.selectedAreas.length > 0
                                     ? appliedRequirements.selectedAreas.join(', ')
-                                    : (tutor.preferredAreas && tutor.preferredAreas[0]) || 'Dhaka',
+                                    : (tutor.preferredAreas && tutor.preferredAreas[0]) || 'Dhaka'),
+                                monthlyFee:
+                                  existingPending && existingPending.monthlyFee > 0
+                                    ? String(existingPending.monthlyFee)
+                                    : initialPaymentForm.monthlyFee,
+                                payableAmount:
+                                  existingPending && existingPending.payableAmount > 0
+                                    ? existingPending.payableAmount
+                                    : initialPaymentForm.payableAmount,
+                                joiningDate:
+                                  existingPending?.joiningDate ||
+                                  initialPaymentForm.joiningDate,
                               });
                               setAddPaymentModalOpen(true);
                             }}
