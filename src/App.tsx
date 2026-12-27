@@ -2255,6 +2255,8 @@ export default function App() {
   const [requestStatusFilter, setRequestStatusFilter] = useState<string>('all');
   const [selectedRequestForDetails, setSelectedRequestForDetails] =
     useState<TuitionRequest | null>(null);
+  const [selectedAssignedForDetails, setSelectedAssignedForDetails] =
+    useState<PaymentRecord | null>(null);
   const [addRequestModalOpen, setAddRequestModalOpen] = useState(false);
   const [editingRequestId, setEditingRequestId] = useState<number | string | null>(null);
   const initialRequestForm = {
@@ -3785,21 +3787,64 @@ export default function App() {
     triggerToast(`Matching Tutors for ${req.code} (${req.studentName})...`);
   };
 
-  // Open Edit Payment Modal
+  // Helper: Find linked Guardian Request by Tuition Code
+  const getLinkedRequestForPayment = (rec: PaymentRecord): TuitionRequest | null => {
+    const codeLower = String(rec.tuitionCode || '').trim().toLowerCase();
+    if (!codeLower) return null;
+    return (
+      tuitionRequests.find(
+        (req) =>
+          String(req.code || '').trim().toLowerCase() === codeLower ||
+          String(req.id || '').trim().toLowerCase() === codeLower
+      ) || null
+    );
+  };
+
+  // Open Edit Payment Modal (merges missing details from linked guardian request if available)
   const handleOpenEditPaymentModal = (rec: PaymentRecord) => {
+    const linkedReq = getLinkedRequestForPayment(rec);
+    const mergedSubjects =
+      rec.subjects && rec.subjects.trim()
+        ? rec.subjects
+        : linkedReq?.subjects && linkedReq.subjects.length > 0
+        ? linkedReq.subjects.join(', ')
+        : '';
+    const mergedGuardianName =
+      rec.guardianName && rec.guardianName.trim()
+        ? rec.guardianName
+        : linkedReq?.guardianName && linkedReq.guardianName !== 'Guardian'
+        ? linkedReq.guardianName
+        : '';
+    const mergedGuardianPhone =
+      rec.guardianPhone && rec.guardianPhone.trim()
+        ? rec.guardianPhone
+        : linkedReq?.contact && linkedReq.contact !== 'Not Provided'
+        ? linkedReq.contact
+        : '';
+    const mergedStudentName =
+      rec.studentName && rec.studentName !== 'Guardian' && rec.studentName !== 'Student'
+        ? rec.studentName
+        : linkedReq?.studentName && linkedReq.studentName !== 'Student'
+        ? linkedReq.studentName
+        : rec.studentName || '';
+
     setEditingPaymentId(rec.id);
     setNewPaymentForm({
       tuitionCode: rec.tuitionCode || 'AT9832',
       tutorName: rec.tutorName || '',
       tutorPhone: rec.tutorPhone || '',
       tutorUniversity: rec.tutorUniversity || '',
-      studentName: rec.studentName || '',
-      guardianName: rec.guardianName || '',
-      guardianPhone: rec.guardianPhone || '',
-      studentClass: rec.studentClass || 'Class 9',
-      educationMedium: rec.educationMedium || 'Bangla Medium',
-      subjects: rec.subjects || '',
-      area: rec.area || 'Dhanmondi',
+      studentName: mergedStudentName,
+      guardianName: mergedGuardianName,
+      guardianPhone: mergedGuardianPhone,
+      studentClass: rec.studentClass || linkedReq?.className || 'Class 9',
+      educationMedium:
+        rec.educationMedium ||
+        (linkedReq?.educationMedium && linkedReq.educationMedium !== 'Any'
+          ? linkedReq.educationMedium
+          : 'Bangla Medium'),
+      subjects: mergedSubjects,
+      area: rec.area || linkedReq?.location || 'Dhanmondi',
       joiningDate: rec.joiningDate || new Date().toISOString().slice(0, 10),
       monthlyFee: rec.monthlyFee ?? 8000,
       commissionPercentage: rec.commissionPercentage ?? 100,
@@ -6260,16 +6305,78 @@ export default function App() {
                               const targetCode =
                                 appliedRequirements.batchCode ||
                                 `AT${Math.floor(1000 + Math.random() * 9000)}`;
+                              const targetCodeLower = targetCode.trim().toLowerCase();
                               const existingPending = paymentRecords.find((p) => {
                                 const n = String(p.tutorName || '').trim().toLowerCase();
                                 const ph = String(p.tutorPhone || '').trim();
                                 return (
                                   String(p.tuitionCode || '').trim().toLowerCase() ===
-                                    targetCode.trim().toLowerCase() &&
+                                    targetCodeLower &&
                                   (!n || n === 'pending tutor' || n === 'pending') &&
                                   !ph
                                 );
                               });
+                              const linkedReq =
+                                tuitionRequests.find(
+                                  (r) =>
+                                    String(r.code || '').trim().toLowerCase() ===
+                                      targetCodeLower ||
+                                    String(r.id || '').trim().toLowerCase() === targetCodeLower
+                                ) || null;
+                              const linkedSalBounds = linkedReq
+                                ? parseSalaryRangeBounds(linkedReq.salary, 0)
+                                : { hasSalary: false, max: 0 };
+                              const linkedFee = linkedSalBounds.hasSalary
+                                ? linkedSalBounds.max
+                                : linkedReq?.salaryBudgetCap && linkedReq.salaryBudgetCap < 25000
+                                ? Number(linkedReq.salaryBudgetCap)
+                                : 0;
+                              const resolvedFee =
+                                existingPending && existingPending.monthlyFee > 0
+                                  ? existingPending.monthlyFee
+                                  : linkedFee > 0
+                                  ? linkedFee
+                                  : sanitizeNumber(initialPaymentForm.monthlyFee, 0);
+                              const resolvedStudent =
+                                existingPending?.studentName &&
+                                existingPending.studentName !== 'Student' &&
+                                existingPending.studentName !== 'Guardian'
+                                  ? existingPending.studentName
+                                  : linkedReq?.studentName && linkedReq.studentName !== 'Student'
+                                  ? linkedReq.studentName
+                                  : appliedRequirements.guardianName &&
+                                    appliedRequirements.guardianName !== 'Mr. Hasan' &&
+                                    appliedRequirements.guardianName !== 'Guardian'
+                                  ? appliedRequirements.guardianName
+                                  : existingPending?.studentName || linkedReq?.studentName || 'Student';
+                              const resolvedGuardianName =
+                                existingPending?.guardianName ||
+                                (linkedReq?.guardianName && linkedReq.guardianName !== 'Guardian'
+                                  ? linkedReq.guardianName
+                                  : appliedRequirements.guardianName &&
+                                    appliedRequirements.guardianName !== 'Mr. Hasan' &&
+                                    appliedRequirements.guardianName !== 'Guardian'
+                                  ? appliedRequirements.guardianName
+                                  : '');
+                              const resolvedGuardianPhone =
+                                existingPending?.guardianPhone ||
+                                (linkedReq?.contact && linkedReq.contact !== 'Not Provided'
+                                  ? linkedReq.contact
+                                  : '');
+                              const resolvedSubjects =
+                                existingPending?.subjects ||
+                                (linkedReq?.subjects && linkedReq.subjects.length > 0
+                                  ? linkedReq.subjects.join(', ')
+                                  : appliedRequirements.selectedSubjects.join(', '));
+                              const resolvedMedium =
+                                existingPending?.educationMedium ||
+                                (linkedReq?.educationMedium && linkedReq.educationMedium !== 'Any'
+                                  ? linkedReq.educationMedium
+                                  : appliedRequirements.selectedEducationMedium &&
+                                    appliedRequirements.selectedEducationMedium !== 'Any'
+                                  ? appliedRequirements.selectedEducationMedium
+                                  : 'Bangla Medium');
+
                               setEditingPaymentId(existingPending ? existingPending.id : null);
                               setNewPaymentForm({
                                 ...initialPaymentForm,
@@ -6281,30 +6388,30 @@ export default function App() {
                                     ? ` (${tutor.department})`
                                     : ''
                                 }`,
-                                studentName:
-                                  existingPending?.studentName &&
-                                  existingPending.studentName !== 'Student'
-                                    ? existingPending.studentName
-                                    : appliedRequirements.guardianName &&
-                                      appliedRequirements.guardianName !== 'Mr. Hasan'
-                                    ? appliedRequirements.guardianName
-                                    : existingPending?.studentName || '',
+                                studentName: resolvedStudent,
+                                guardianName: resolvedGuardianName,
+                                guardianPhone: resolvedGuardianPhone,
+                                studentClass:
+                                  existingPending?.studentClass ||
+                                  linkedReq?.className ||
+                                  appliedRequirements.selectedClass ||
+                                  'Class 9',
+                                educationMedium: resolvedMedium,
+                                subjects: resolvedSubjects,
                                 area:
                                   existingPending?.area ||
+                                  linkedReq?.location ||
                                   (appliedRequirements.selectedAreas.length > 0
                                     ? appliedRequirements.selectedAreas.join(', ')
                                     : (tutor.preferredAreas && tutor.preferredAreas[0]) || 'Dhaka'),
-                                monthlyFee:
-                                  existingPending && existingPending.monthlyFee > 0
-                                    ? String(existingPending.monthlyFee)
-                                    : initialPaymentForm.monthlyFee,
+                                monthlyFee: String(resolvedFee),
                                 payableAmount:
                                   existingPending && existingPending.payableAmount > 0
                                     ? existingPending.payableAmount
-                                    : initialPaymentForm.payableAmount,
+                                    : resolvedFee,
                                 joiningDate:
-                                  existingPending?.joiningDate ||
-                                  initialPaymentForm.joiningDate,
+                                  existingPending?.joiningDate || initialPaymentForm.joiningDate,
+                                paymentNote: existingPending?.paymentNote || '',
                               });
                               setAddPaymentModalOpen(true);
                             }}
@@ -6951,10 +7058,14 @@ export default function App() {
                           ? Number(rec.dueAmount)
                           : Math.max(0, recPayable - (Number(rec.paidAmount) || 0))
                       );
+                      const linkedReq = getLinkedRequestForPayment(rec);
+                      const recSubjects =
+                        rec.subjects || (linkedReq?.subjects || []).join(', ');
                       return (
                         <div
                           key={rec.id}
-                          className="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm space-y-3 text-xs"
+                          onClick={() => setSelectedAssignedForDetails(rec)}
+                          className="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm hover:border-emerald-300 cursor-pointer space-y-3 text-xs transition"
                         >
                           <div className="flex items-center justify-between gap-2">
                             <div className="flex items-center gap-1.5">
@@ -6974,13 +7085,19 @@ export default function App() {
                               <span className="text-[10px] font-bold uppercase text-slate-400 block">
                                 Student &amp; Guardian
                               </span>
-                              <p className="font-extrabold text-slate-900">{rec.studentName}</p>
+                              <p className="font-extrabold text-slate-900">
+                                {rec.studentName && rec.studentName !== 'Guardian'
+                                  ? rec.studentName
+                                  : linkedReq?.studentName || rec.studentName}
+                              </p>
                               <p className="text-[11px] font-semibold text-indigo-600">
-                                {[rec.studentClass, rec.educationMedium]
+                                {[rec.studentClass || linkedReq?.className, rec.educationMedium]
                                   .filter(Boolean)
                                   .join(' • ') || 'Class N/A'}
                               </p>
-                              <p className="text-slate-500 text-[11px]">{rec.area}</p>
+                              <p className="text-slate-500 text-[11px]">
+                                {rec.area || linkedReq?.location}
+                              </p>
                               {(rec.guardianName || rec.guardianPhone) && (
                                 <p className="text-[11px] text-slate-500 font-mono mt-0.5">
                                   G: {[rec.guardianName, rec.guardianPhone].filter(Boolean).join(' - ')}
@@ -6998,9 +7115,9 @@ export default function App() {
                                   {rec.tutorUniversity}
                                 </p>
                               )}
-                              {rec.subjects && (
+                              {recSubjects && (
                                 <p className="text-[10px] text-emerald-700 font-bold mt-0.5">
-                                  Subj: {rec.subjects}
+                                  Subj: {recSubjects}
                                 </p>
                               )}
                             </div>
@@ -7046,7 +7163,16 @@ export default function App() {
                                 </span>
                               </div>
                             </div>
-                            <div className="flex items-center gap-1.5">
+                            <div
+                              onClick={(e) => e.stopPropagation()}
+                              className="flex items-center gap-1.5"
+                            >
+                              <button
+                                onClick={() => setSelectedAssignedForDetails(rec)}
+                                className="px-2.5 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-extrabold"
+                              >
+                                Details
+                              </button>
                               <button
                                 onClick={() => handleOpenEditPaymentModal(rec)}
                                 className="px-2.5 py-1.5 rounded-xl bg-indigo-50 hover:bg-indigo-100 text-indigo-700 border border-indigo-200 font-extrabold inline-flex items-center gap-1"
@@ -7120,24 +7246,35 @@ export default function App() {
                                 ? Number(rec.dueAmount)
                                 : Math.max(0, recPayable - (Number(rec.paidAmount) || 0))
                             );
+                            const linkedReq = getLinkedRequestForPayment(rec);
+                            const recSubjects =
+                              rec.subjects || (linkedReq?.subjects || []).join(', ');
                             return (
-                              <tr key={rec.id} className="hover:bg-slate-50/80">
+                              <tr
+                                key={rec.id}
+                                onClick={() => setSelectedAssignedForDetails(rec)}
+                                className="hover:bg-slate-50/80 cursor-pointer transition"
+                              >
                                 <td className="py-3.5 px-4 font-extrabold text-slate-900 align-top">
                                   <span className="px-2.5 py-1 rounded-lg bg-slate-100 inline-block">
                                     {rec.tuitionCode}
                                   </span>
-                                  {rec.subjects && (
+                                  {recSubjects && (
                                     <span className="block text-[10px] font-bold text-slate-500 mt-1">
-                                      {rec.subjects}
+                                      {recSubjects}
                                     </span>
                                   )}
                                 </td>
                                 <td className="py-3.5 px-4 align-top">
                                   <div className="flex flex-wrap items-center gap-1.5">
-                                    <p className="font-extrabold text-slate-900">{rec.studentName}</p>
-                                    {rec.studentClass && (
+                                    <p className="font-extrabold text-slate-900">
+                                      {rec.studentName && rec.studentName !== 'Guardian'
+                                        ? rec.studentName
+                                        : linkedReq?.studentName || rec.studentName}
+                                    </p>
+                                    {(rec.studentClass || linkedReq?.className) && (
                                       <span className="px-1.5 py-0.5 rounded bg-indigo-50 text-indigo-700 text-[10px] font-bold">
-                                        {rec.studentClass}
+                                        {rec.studentClass || linkedReq?.className}
                                       </span>
                                     )}
                                     {rec.educationMedium && (
@@ -7146,7 +7283,9 @@ export default function App() {
                                       </span>
                                     )}
                                   </div>
-                                  <p className="text-slate-500 text-[11px] mt-0.5">{rec.area}</p>
+                                  <p className="text-slate-500 text-[11px] mt-0.5">
+                                    {rec.area || linkedReq?.location}
+                                  </p>
                                   {(rec.guardianName || rec.guardianPhone) && (
                                     <p className="text-[11px] text-slate-500 font-mono mt-0.5">
                                       Guardian:{' '}
@@ -7212,8 +7351,18 @@ export default function App() {
                                     {recDue > 0 ? 'Pending Due' : 'Fully Paid'}
                                   </span>
                                 </td>
-                                <td className="py-3.5 px-4 text-right align-top">
+                                <td
+                                  onClick={(e) => e.stopPropagation()}
+                                  className="py-3.5 px-4 text-right align-top"
+                                >
                                   <div className="inline-flex items-center justify-end gap-1.5">
+                                    <button
+                                      onClick={() => setSelectedAssignedForDetails(rec)}
+                                      title="View Assigned Tuition Details"
+                                      className="px-2.5 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-extrabold transition"
+                                    >
+                                      Details
+                                    </button>
                                     <button
                                       onClick={() => handleOpenEditPaymentModal(rec)}
                                       title="Edit / Update Payment Record"
@@ -7435,9 +7584,39 @@ export default function App() {
                     {assignedList.map((rec) => {
                       const matchedPoolTutor = tutors.find(
                         (t) =>
-                          t.phone === rec.tutorPhone ||
+                          (rec.tutorPhone && t.phone === rec.tutorPhone) ||
                           t.name.toLowerCase() === rec.tutorName.toLowerCase()
                       );
+                      const linkedReq = getLinkedRequestForPayment(rec);
+                      const statusMeta = linkedReq ? getTuitionStatusMeta(linkedReq.status) : null;
+                      const displayStudentName =
+                        rec.studentName &&
+                        rec.studentName !== 'Guardian' &&
+                        rec.studentName !== 'Student'
+                          ? rec.studentName
+                          : linkedReq?.studentName && linkedReq.studentName !== 'Student'
+                          ? linkedReq.studentName
+                          : rec.studentName || 'Student';
+                      const displayArea = rec.area || linkedReq?.location || 'Dhaka';
+                      const displayClass = rec.studentClass || linkedReq?.className || '';
+                      const displayMedium =
+                        rec.educationMedium ||
+                        (linkedReq?.educationMedium && linkedReq.educationMedium !== 'Any'
+                          ? linkedReq.educationMedium
+                          : '');
+                      const displaySubjects = rec.subjects
+                        ? rec.subjects
+                            .split(',')
+                            .map((s) => s.trim())
+                            .filter(Boolean)
+                        : linkedReq?.subjects || [];
+                      const displayDays = linkedReq?.preferredDays || linkedReq?.schedule || '';
+                      const displayGenderPref = linkedReq?.preferredGender || '';
+                      const displayGuardianContact =
+                        rec.guardianPhone ||
+                        (linkedReq?.contact && linkedReq.contact !== 'Not Provided'
+                          ? linkedReq.contact
+                          : '');
                       const recDue = Math.max(
                         0,
                         Number(rec.dueAmount) !== undefined &&
@@ -7448,6 +7627,11 @@ export default function App() {
                               (Number(rec.monthlyFee) || 0) - (Number(rec.paidAmount) || 0)
                             )
                       );
+                      const isPendingTutor =
+                        (!rec.tutorName ||
+                          rec.tutorName.trim().toLowerCase() === 'pending tutor' ||
+                          rec.tutorName.trim().toLowerCase() === 'pending') &&
+                        !String(rec.tutorPhone || '').trim();
                       const avatarUrl =
                         matchedPoolTutor?.avatar || getCleanAvatarUrl(rec.tutorName || 'Tutor');
                       const uniDisplay =
@@ -7459,23 +7643,45 @@ export default function App() {
                                 ? ` • ${matchedPoolTutor.department}`
                                 : ''
                             }`
+                          : isPendingTutor
+                          ? linkedReq?.preferredVarsity || 'Pending Tutor Assignment'
                           : 'Assigned Teacher');
 
                       return (
                         <div
                           key={rec.id}
-                          className="bg-white rounded-2xl border border-slate-200/90 p-4 sm:p-5 shadow-sm hover:shadow-md transition flex flex-col justify-between gap-3.5"
+                          role="button"
+                          tabIndex={0}
+                          onClick={() => setSelectedAssignedForDetails(rec)}
+                          onKeyDown={(e) => {
+                            if (e.key === 'Enter' || e.key === ' ') {
+                              e.preventDefault();
+                              setSelectedAssignedForDetails(rec);
+                            }
+                          }}
+                          title="Click to view full assigned tuition details"
+                          className="bg-white rounded-2xl border border-slate-200/90 p-4 sm:p-5 shadow-sm hover:shadow-md hover:border-emerald-300 cursor-pointer transition flex flex-col justify-between gap-3.5"
                         >
                           <div>
-                            {/* Top Row: Tuition Code + Joining Date + Due/Paid Status */}
-                            <div className="flex items-center justify-between gap-2 mb-3">
-                              <div className="flex items-center gap-1.5">
+                            {/* Top Row: Tuition Code + Joining Date + Status + Due/Paid */}
+                            <div className="flex flex-wrap items-center justify-between gap-2 mb-3">
+                              <div className="flex flex-wrap items-center gap-1.5">
                                 <span className="px-2.5 py-1 rounded-lg bg-slate-900 text-white text-xs font-extrabold">
                                   {rec.tuitionCode}
                                 </span>
                                 <span className="px-2 py-0.5 rounded-md bg-slate-100 text-slate-600 text-[11px] font-bold">
                                   {rec.joiningDate}
                                 </span>
+                                {statusMeta && (
+                                  <span
+                                    className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full border text-[10px] font-extrabold ${statusMeta.badgeClass}`}
+                                  >
+                                    <span
+                                      className={`w-1.5 h-1.5 rounded-full ${statusMeta.dotClass}`}
+                                    />
+                                    {statusMeta.shortLabel}
+                                  </span>
+                                )}
                               </div>
                               <span
                                 className={`px-2.5 py-1 rounded-full text-[11px] font-extrabold ${
@@ -7510,24 +7716,84 @@ export default function App() {
                               </div>
                             </div>
 
-                            {/* Assigned Student & Location Box */}
-                            <div className="mt-3.5 p-3 bg-slate-50 rounded-xl border border-slate-100 grid grid-cols-2 gap-2 text-xs">
-                              <div>
-                                <span className="text-[10px] font-bold uppercase text-slate-400 block">
-                                  Student Name
+                            {/* Assigned Tuition Details Box */}
+                            <div className="mt-3.5 p-3 bg-slate-50 rounded-xl border border-slate-100 space-y-2 text-xs">
+                              <div className="flex items-center justify-between gap-2 pb-1.5 border-b border-slate-200/70">
+                                <span className="text-[10px] font-extrabold uppercase tracking-wide text-slate-500">
+                                  Assigned Tuition Details
                                 </span>
-                                <span className="font-extrabold text-slate-800 truncate block">
-                                  {rec.studentName || 'Student'}
-                                </span>
-                              </div>
-                              <div className="border-l border-slate-200 pl-2.5">
-                                <span className="text-[10px] font-bold uppercase text-slate-400 block">
-                                  Tuition Location
-                                </span>
-                                <span className="font-extrabold text-indigo-700 truncate block">
-                                  {rec.area || 'Dhaka'}
+                                <span className="text-[10px] font-extrabold text-indigo-700">
+                                  {[displayClass, displayMedium].filter(Boolean).join(' • ') ||
+                                    'Tuition'}
                                 </span>
                               </div>
+                              <div className="grid grid-cols-2 gap-2">
+                                <div>
+                                  <span className="text-[10px] font-bold uppercase text-slate-400 block">
+                                    Student Name
+                                  </span>
+                                  <span className="font-extrabold text-slate-800 truncate block">
+                                    {displayStudentName}
+                                  </span>
+                                </div>
+                                <div className="border-l border-slate-200 pl-2.5">
+                                  <span className="text-[10px] font-bold uppercase text-slate-400 block">
+                                    Tuition Location
+                                  </span>
+                                  <span className="font-extrabold text-indigo-700 truncate block">
+                                    {displayArea}
+                                  </span>
+                                </div>
+                              </div>
+                              {(displayDays || displayGenderPref || displayGuardianContact) && (
+                                <div className="grid grid-cols-2 gap-2 pt-1">
+                                  {(displayDays || displayGenderPref) && (
+                                    <div>
+                                      <span className="text-[10px] font-bold uppercase text-slate-400 block">
+                                        Days &amp; Pref
+                                      </span>
+                                      <span className="font-bold text-slate-700 truncate block">
+                                        {[displayDays, displayGenderPref]
+                                          .filter(Boolean)
+                                          .join(' • ')}
+                                      </span>
+                                    </div>
+                                  )}
+                                  {displayGuardianContact && (
+                                    <div
+                                      className={
+                                        displayDays || displayGenderPref
+                                          ? 'border-l border-slate-200 pl-2.5'
+                                          : ''
+                                      }
+                                    >
+                                      <span className="text-[10px] font-bold uppercase text-slate-400 block">
+                                        Guardian Phone
+                                      </span>
+                                      <span className="font-mono font-bold text-slate-700 truncate block">
+                                        {displayGuardianContact}
+                                      </span>
+                                    </div>
+                                  )}
+                                </div>
+                              )}
+                              {displaySubjects.length > 0 && (
+                                <div className="flex flex-wrap gap-1 pt-1">
+                                  {displaySubjects.slice(0, 4).map((subj) => (
+                                    <span
+                                      key={subj}
+                                      className="px-2 py-0.5 rounded-md bg-emerald-50 text-emerald-700 border border-emerald-200 text-[10px] font-bold"
+                                    >
+                                      {subj}
+                                    </span>
+                                  ))}
+                                  {displaySubjects.length > 4 && (
+                                    <span className="px-1.5 py-0.5 rounded-md bg-slate-200/70 text-slate-600 text-[10px] font-bold">
+                                      +{displaySubjects.length - 4}
+                                    </span>
+                                  )}
+                                </div>
+                              )}
                             </div>
 
                             {/* Financial Summary Bar */}
@@ -7564,17 +7830,20 @@ export default function App() {
                           </div>
 
                           {/* Card Footer Actions */}
-                          <div className="pt-3 border-t border-slate-100 flex items-center justify-between gap-2">
+                          <div
+                            onClick={(e) => e.stopPropagation()}
+                            className="pt-3 border-t border-slate-100 flex flex-wrap items-center justify-between gap-2"
+                          >
                             <div className="flex items-center gap-1.5">
-                              {matchedPoolTutor && (
-                                <button
-                                  onClick={() => setSelectedTutorForProfile(matchedPoolTutor)}
-                                  className="px-2.5 py-1.5 text-xs font-bold bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-xl transition"
-                                >
-                                  Profile
-                                </button>
-                              )}
                               <button
+                                type="button"
+                                onClick={() => setSelectedAssignedForDetails(rec)}
+                                className="px-2.5 py-1.5 text-xs font-bold bg-slate-100 hover:bg-slate-200 text-slate-800 rounded-xl transition"
+                              >
+                                Details
+                              </button>
+                              <button
+                                type="button"
                                 onClick={() => handleOpenEditPaymentModal(rec)}
                                 className="px-2.5 py-1.5 text-xs font-bold bg-indigo-50 hover:bg-indigo-100 text-indigo-700 border border-indigo-200 rounded-xl inline-flex items-center gap-1 transition"
                               >
@@ -7585,13 +7854,14 @@ export default function App() {
 
                             <div className="flex items-center gap-1.5">
                               <button
+                                type="button"
                                 onClick={() => {
                                   setSelectedTutorForSms({
                                     name: rec.tutorName,
                                     phone: rec.tutorPhone,
                                   });
                                   setSmsText(
-                                    `আসসালামু আলাইকুম ${rec.tutorName},\nআপনার টিউশন (${rec.tuitionCode} - ${rec.studentName}, ${rec.area}) পেমেন্ট আপডেট: পরিশোধিত ৳${rec.paidAmount}${
+                                    `আসসালামু আলাইকুম ${rec.tutorName},\nআপনার টিউশন (${rec.tuitionCode} - ${displayStudentName}, ${displayArea}) পেমেন্ট আপডেট: পরিশোধিত ৳${rec.paidAmount}${
                                       recDue > 0
                                         ? `, বকেয়া (Due): ৳${recDue}`
                                         : ' (সম্পূর্ণ পরিশোধিত)'
@@ -7604,6 +7874,7 @@ export default function App() {
                                 <span>Message</span>
                               </button>
                               <button
+                                type="button"
                                 onClick={() => handleDeletePaymentRecord(rec.id)}
                                 title="Delete Assigned Teacher Record"
                                 className="p-1.5 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-600 border border-rose-200 transition inline-flex items-center justify-center"
@@ -7918,6 +8189,386 @@ export default function App() {
           </nav>
         )}
       </div>
+
+      {/* ==================================================================== */}
+      {/* ==================================================================== */}
+      {/* ASSIGNED TEACHER & TUITION DETAILS MODAL                             */}
+      {/* ==================================================================== */}
+      {selectedAssignedForDetails && (() => {
+        const rec = selectedAssignedForDetails;
+        const linkedReq = getLinkedRequestForPayment(rec);
+        const statusMeta = linkedReq ? getTuitionStatusMeta(linkedReq.status) : null;
+        const matchedPoolTutor = tutors.find(
+          (t) =>
+            (rec.tutorPhone && t.phone === rec.tutorPhone) ||
+            t.name.toLowerCase() === rec.tutorName.toLowerCase()
+        );
+        const recPayable = Number(rec.payableAmount) || Number(rec.monthlyFee) || 0;
+        const recDue = Math.max(
+          0,
+          Number(rec.dueAmount) !== undefined && !Number.isNaN(Number(rec.dueAmount))
+            ? Number(rec.dueAmount)
+            : Math.max(0, recPayable - (Number(rec.paidAmount) || 0))
+        );
+        const displayStudentName =
+          rec.studentName && rec.studentName !== 'Guardian' && rec.studentName !== 'Student'
+            ? rec.studentName
+            : linkedReq?.studentName && linkedReq.studentName !== 'Student'
+            ? linkedReq.studentName
+            : rec.studentName || 'Student';
+        const displayArea = rec.area || linkedReq?.location || 'Dhaka';
+        const displayClass = rec.studentClass || linkedReq?.className || 'Not Specified';
+        const displayMedium =
+          rec.educationMedium ||
+          (linkedReq?.educationMedium && linkedReq.educationMedium !== 'Any'
+            ? linkedReq.educationMedium
+            : 'Bangla Medium');
+        const displaySubjects = rec.subjects
+          ? rec.subjects
+              .split(',')
+              .map((s) => s.trim())
+              .filter(Boolean)
+          : linkedReq?.subjects || [];
+        const displayGuardianName =
+          rec.guardianName ||
+          (linkedReq?.guardianName && linkedReq.guardianName !== 'Guardian'
+            ? linkedReq.guardianName
+            : '');
+        const displayGuardianPhone =
+          rec.guardianPhone ||
+          (linkedReq?.contact && linkedReq.contact !== 'Not Provided'
+            ? linkedReq.contact
+            : '');
+        const displayDays = linkedReq?.preferredDays || linkedReq?.schedule || 'Not Specified';
+        const displayGender = linkedReq?.preferredGender || 'Any';
+        const displayVarsityPref = linkedReq?.preferredVarsity || 'All Universities';
+        const avatarUrl = matchedPoolTutor?.avatar || getCleanAvatarUrl(rec.tutorName || 'Tutor');
+        const uniDisplay =
+          rec.tutorUniversity ||
+          (matchedPoolTutor
+            ? `${matchedPoolTutor.university}${
+                matchedPoolTutor.department && matchedPoolTutor.department !== 'Not Specified'
+                  ? ` • ${matchedPoolTutor.department}`
+                  : ''
+              }`
+            : 'Assigned Teacher');
+
+        const summaryText = [
+          `Tuition Code: ${rec.tuitionCode}`,
+          `Assigned Teacher: ${rec.tutorName} (${rec.tutorPhone || 'No Phone'})`,
+          `University: ${uniDisplay}`,
+          `Student: ${displayStudentName} (${displayClass}, ${displayMedium})`,
+          `Location: ${displayArea}`,
+          displaySubjects.length > 0 ? `Subjects: ${displaySubjects.join(', ')}` : '',
+          displayDays !== 'Not Specified' ? `Days: ${displayDays}` : '',
+          displayGuardianName ? `Guardian: ${displayGuardianName}` : '',
+          displayGuardianPhone ? `Guardian Phone: ${displayGuardianPhone}` : '',
+          `Joining Date: ${rec.joiningDate}`,
+          `Monthly Fee: ৳${Number(rec.monthlyFee).toLocaleString()}`,
+          `Paid: ৳${Number(rec.paidAmount).toLocaleString()}`,
+          `Due: ৳${recDue.toLocaleString()}`,
+          rec.paymentNote ? `Note: ${rec.paymentNote}` : '',
+        ]
+          .filter(Boolean)
+          .join('\n');
+
+        return (
+          <div
+            onClick={() => setSelectedAssignedForDetails(null)}
+            className="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-3 sm:p-4"
+          >
+            <div
+              onClick={(e) => e.stopPropagation()}
+              className="bg-white rounded-2xl max-w-2xl w-full max-h-[88dvh] shadow-2xl border border-slate-200 flex flex-col overflow-hidden"
+            >
+              {/* Header */}
+              <div className="p-4 sm:p-5 bg-slate-900 text-white flex items-start justify-between gap-3">
+                <div className="flex items-start gap-3 min-w-0">
+                  <img
+                    src={avatarUrl}
+                    alt={rec.tutorName}
+                    className="w-11 h-11 rounded-full object-cover border-2 border-emerald-400 flex-shrink-0"
+                  />
+                  <div className="min-w-0">
+                    <div className="flex flex-wrap items-center gap-1.5">
+                      <span className="px-2.5 py-0.5 rounded-full bg-white text-slate-900 text-xs font-extrabold">
+                        {rec.tuitionCode}
+                      </span>
+                      {statusMeta && (
+                        <span
+                          className={`inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full border text-[11px] font-extrabold ${statusMeta.badgeClass}`}
+                        >
+                          <span className={`w-1.5 h-1.5 rounded-full ${statusMeta.dotClass}`} />
+                          {statusMeta.label}
+                        </span>
+                      )}
+                      <span
+                        className={`px-2.5 py-0.5 rounded-full text-[11px] font-extrabold ${
+                          recDue > 0
+                            ? 'bg-rose-500/20 text-rose-200 border border-rose-400/40'
+                            : 'bg-emerald-500/20 text-emerald-200 border border-emerald-400/40'
+                        }`}
+                      >
+                        {recDue > 0 ? `Due: ৳${recDue.toLocaleString()}` : '✓ Fully Paid'}
+                      </span>
+                    </div>
+                    <h3 className="font-bold text-base mt-1 truncate">{rec.tutorName}</h3>
+                    <p className="text-xs text-slate-300 truncate">{uniDisplay}</p>
+                  </div>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setSelectedAssignedForDetails(null)}
+                  className="text-slate-400 hover:text-white p-1"
+                >
+                  <Icon name="x" size={18} />
+                </button>
+              </div>
+
+              {/* Body */}
+              <div className="p-4 sm:p-5 overflow-y-auto space-y-4 text-xs">
+                {/* Assigned Teacher Info */}
+                <div className="p-3.5 rounded-xl bg-slate-50 border border-slate-200/80 flex flex-wrap items-center justify-between gap-3">
+                  <div className="space-y-0.5">
+                    <span className="text-[10px] font-extrabold uppercase text-slate-400 block">
+                      Assigned Teacher
+                    </span>
+                    <p className="font-extrabold text-sm text-slate-900">{rec.tutorName}</p>
+                    <p className="font-mono font-bold text-emerald-700">
+                      📞 {rec.tutorPhone || 'Not Provided'}
+                    </p>
+                  </div>
+                  <div className="flex items-center gap-2">
+                    {matchedPoolTutor && (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setSelectedAssignedForDetails(null);
+                          setSelectedTutorForProfile(matchedPoolTutor);
+                        }}
+                        className="px-3 py-1.5 rounded-xl bg-white hover:bg-slate-100 text-slate-700 border border-slate-200 text-xs font-bold transition"
+                      >
+                        Full Tutor Profile
+                      </button>
+                    )}
+                    {linkedReq && (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setSelectedAssignedForDetails(null);
+                          setSelectedRequestForDetails(linkedReq);
+                        }}
+                        className="px-3 py-1.5 rounded-xl bg-indigo-50 hover:bg-indigo-100 text-indigo-700 border border-indigo-200 text-xs font-bold transition"
+                      >
+                        View Request
+                      </button>
+                    )}
+                  </div>
+                </div>
+
+                {/* Assigned Tuition Details */}
+                <div className="space-y-2.5">
+                  <h4 className="text-[11px] font-extrabold uppercase tracking-wide text-slate-500">
+                    Assigned Tuition Details (কোন টিউশনে অ্যাসাইন হয়েছে)
+                  </h4>
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <div className="p-3 rounded-xl bg-slate-50/70 border border-slate-100">
+                      <span className="text-[10px] font-bold text-slate-400 uppercase block mb-0.5">
+                        Location / Tuition Area
+                      </span>
+                      <span className="font-extrabold text-slate-900 text-sm">{displayArea}</span>
+                    </div>
+                    <div className="p-3 rounded-xl bg-slate-50/70 border border-slate-100">
+                      <span className="text-[10px] font-bold text-slate-400 uppercase block mb-0.5">
+                        Student &amp; Class
+                      </span>
+                      <span className="font-extrabold text-slate-900 text-sm">
+                        {displayStudentName}
+                      </span>
+                      <span className="block text-[11px] font-semibold text-indigo-700">
+                        {[displayClass, displayMedium].filter(Boolean).join(' • ')}
+                      </span>
+                    </div>
+                    <div className="p-3 rounded-xl bg-slate-50/70 border border-slate-100">
+                      <span className="text-[10px] font-bold text-slate-400 uppercase block mb-0.5">
+                        Days / Schedule &amp; Gender Pref.
+                      </span>
+                      <span className="font-extrabold text-slate-900">
+                        {displayDays} • {displayGender}
+                      </span>
+                    </div>
+                    <div className="p-3 rounded-xl bg-slate-50/70 border border-slate-100">
+                      <span className="text-[10px] font-bold text-slate-400 uppercase block mb-0.5">
+                        University Preference
+                      </span>
+                      <span className="font-extrabold text-slate-900">{displayVarsityPref}</span>
+                    </div>
+                    <div className="p-3 rounded-xl bg-slate-50/70 border border-slate-100 sm:col-span-2">
+                      <span className="text-[10px] font-bold text-slate-400 uppercase block mb-1.5">
+                        Subjects
+                      </span>
+                      {displaySubjects.length > 0 ? (
+                        <div className="flex flex-wrap gap-1.5">
+                          {displaySubjects.map((subj) => (
+                            <span
+                              key={subj}
+                              className="px-2.5 py-1 rounded-full bg-emerald-50 border border-emerald-200 text-emerald-700 text-xs font-bold"
+                            >
+                              {subj}
+                            </span>
+                          ))}
+                        </div>
+                      ) : (
+                        <span className="text-slate-400 font-semibold">Not Specified</span>
+                      )}
+                    </div>
+                    {(displayGuardianName || displayGuardianPhone) && (
+                      <div className="p-3 rounded-xl bg-indigo-50/50 border border-indigo-100 sm:col-span-2">
+                        <span className="text-[10px] font-bold text-indigo-700 uppercase block mb-0.5">
+                          Guardian Information
+                        </span>
+                        <span className="font-extrabold text-slate-900">
+                          {displayGuardianName || 'Guardian'}
+                        </span>
+                        {displayGuardianPhone && (
+                          <span className="ml-2 font-mono font-bold text-emerald-700">
+                            • {displayGuardianPhone}
+                          </span>
+                        )}
+                      </div>
+                    )}
+                  </div>
+                  {linkedReq?.notes && linkedReq.notes !== '""' && (
+                    <div className="p-3 rounded-xl bg-amber-50/70 border border-amber-200/80">
+                      <span className="text-[10px] font-bold text-amber-700 uppercase block mb-0.5">
+                        Request Notes
+                      </span>
+                      <p className="text-slate-700 font-medium leading-relaxed">{linkedReq.notes}</p>
+                    </div>
+                  )}
+                </div>
+
+                {/* Payment Summary */}
+                <div className="space-y-2">
+                  <h4 className="text-[11px] font-extrabold uppercase tracking-wide text-slate-500">
+                    Payment Summary
+                  </h4>
+                  <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5 text-center">
+                    <div className="p-3 rounded-xl bg-slate-50 border border-slate-200/80">
+                      <span className="text-[10px] font-bold text-slate-400 block">Monthly Fee</span>
+                      <span className="font-black text-sm text-slate-900">
+                        ৳ {Number(rec.monthlyFee).toLocaleString()}
+                      </span>
+                    </div>
+                    <div className="p-3 rounded-xl bg-indigo-50 border border-indigo-100">
+                      <span className="text-[10px] font-bold text-indigo-600 block">
+                        Payable ({rec.commissionPercentage || 100}%)
+                      </span>
+                      <span className="font-black text-sm text-indigo-800">
+                        ৳ {recPayable.toLocaleString()}
+                      </span>
+                    </div>
+                    <div className="p-3 rounded-xl bg-emerald-50 border border-emerald-200">
+                      <span className="text-[10px] font-bold text-emerald-700 block">Paid</span>
+                      <span className="font-black text-sm text-emerald-800">
+                        ৳ {Number(rec.paidAmount).toLocaleString()}
+                      </span>
+                    </div>
+                    <div
+                      className={`p-3 rounded-xl border ${
+                        recDue > 0
+                          ? 'bg-rose-50 border-rose-200'
+                          : 'bg-slate-50 border-slate-200/80'
+                      }`}
+                    >
+                      <span
+                        className={`text-[10px] font-bold block ${
+                          recDue > 0 ? 'text-rose-700' : 'text-slate-400'
+                        }`}
+                      >
+                        Due
+                      </span>
+                      <span
+                        className={`font-black text-sm ${
+                          recDue > 0 ? 'text-rose-700' : 'text-slate-600'
+                        }`}
+                      >
+                        ৳ {recDue.toLocaleString()}
+                      </span>
+                    </div>
+                  </div>
+                  <div className="flex flex-wrap items-center justify-between gap-2 text-[11px] text-slate-600 pt-1">
+                    <span>
+                      <strong>Joining Date:</strong> {rec.joiningDate}
+                    </span>
+                    <span>
+                      <strong>Method:</strong> {rec.paymentMethod || 'bKash'}
+                    </span>
+                  </div>
+                  {rec.paymentNote && (
+                    <div className="p-2.5 rounded-xl bg-amber-50/70 border border-amber-200/80 text-amber-800 font-medium">
+                      Note: {rec.paymentNote}
+                    </div>
+                  )}
+                </div>
+              </div>
+
+              {/* Footer */}
+              <div className="p-3.5 sm:p-4 border-t border-slate-100 bg-slate-50 flex flex-wrap items-center justify-between gap-2">
+                <div className="flex items-center gap-2">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      copyToClipboardSafe(summaryText);
+                      triggerToast(`${rec.tuitionCode} অ্যাসাইনড টিউশন ডিটেইলস কপি হয়েছে!`);
+                    }}
+                    className="px-3.5 py-2 rounded-xl bg-white hover:bg-slate-100 text-slate-700 border border-slate-200 text-xs font-bold flex items-center gap-1.5 transition"
+                  >
+                    <Icon name="copy" size={13} />
+                    <span>Copy Details</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setSelectedAssignedForDetails(null);
+                      handleOpenEditPaymentModal(rec);
+                    }}
+                    className="px-3.5 py-2 rounded-xl bg-indigo-50 hover:bg-indigo-100 text-indigo-700 border border-indigo-200 text-xs font-bold flex items-center gap-1.5 transition"
+                  >
+                    <Icon name="sliders" size={13} />
+                    <span>Edit</span>
+                  </button>
+                </div>
+                <div className="flex items-center gap-2">
+                  <button
+                    type="button"
+                    onClick={() => setSelectedAssignedForDetails(null)}
+                    className="px-3.5 py-2 rounded-xl text-xs font-semibold text-slate-600 hover:bg-slate-200/60 transition"
+                  >
+                    Close
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setSelectedAssignedForDetails(null);
+                      setSelectedTutorForSms({ name: rec.tutorName, phone: rec.tutorPhone });
+                      setSmsText(
+                        `আসসালামু আলাইকুম ${rec.tutorName},\nআপনার টিউশন (${rec.tuitionCode} - ${displayStudentName}, ${displayArea}) পেমেন্ট আপডেট: পরিশোধিত ৳${rec.paidAmount}${
+                          recDue > 0 ? `, বকেয়া (Due): ৳${recDue}` : ' (সম্পূর্ণ পরিশোধিত)'
+                        }। ধন্যবাদ — Active Tutors`
+                      );
+                    }}
+                    className="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-extrabold flex items-center gap-1.5 shadow-sm transition"
+                  >
+                    <Icon name="send" size={13} />
+                    <span>Message</span>
+                  </button>
+                </div>
+              </div>
+            </div>
+          </div>
+        );
+      })()}
 
       {/* ==================================================================== */}
       {/* GUARDIAN REQUEST DETAILS MODAL                                       */}
@@ -9361,12 +10012,12 @@ export default function App() {
       {/* ==================================================================== */}
       {addPaymentModalOpen && (
         <div className="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4">
-          <div className="bg-white rounded-2xl max-w-md w-full shadow-2xl border border-slate-200 overflow-hidden">
+          <div className="bg-white rounded-2xl max-w-lg w-full max-h-[90dvh] shadow-2xl border border-slate-200 flex flex-col overflow-hidden">
             <div className="p-4 sm:p-5 bg-slate-900 text-white flex items-center justify-between">
               <h3 className="font-bold text-base">
                 {editingPaymentId !== null
-                  ? 'Update Payment Record'
-                  : 'Add Payment Ledger Record'}
+                  ? 'Update Assigned Teacher & Payment'
+                  : 'Assign Teacher & Add Payment Record'}
               </h3>
               <button
                 onClick={() => {
@@ -9379,21 +10030,79 @@ export default function App() {
               </button>
             </div>
 
-            <div className="p-5 space-y-3.5 text-xs">
+            <div className="p-5 overflow-y-auto space-y-3.5 text-xs">
               <div className="grid grid-cols-2 gap-3">
                 <div>
                   <label className="block font-bold text-slate-700 mb-1">
                     Tuition Code
                   </label>
-                  <input
-                    type="text"
-                    value={newPaymentForm.tuitionCode}
-                    onChange={(e) =>
-                      setNewPaymentForm({ ...newPaymentForm, tuitionCode: e.target.value })
-                    }
-                    placeholder="e.g. AT9832"
-                    className="w-full p-2.5 bg-slate-50 border border-slate-200 rounded-xl font-bold"
-                  />
+                  <div className="flex items-center gap-1.5">
+                    <input
+                      type="text"
+                      value={newPaymentForm.tuitionCode}
+                      onChange={(e) =>
+                        setNewPaymentForm({ ...newPaymentForm, tuitionCode: e.target.value })
+                      }
+                      placeholder="e.g. AT9832"
+                      className="w-full p-2.5 bg-slate-50 border border-slate-200 rounded-xl font-bold"
+                    />
+                    {(() => {
+                      const codeLower = newPaymentForm.tuitionCode.trim().toLowerCase();
+                      const matchReq = codeLower
+                        ? tuitionRequests.find(
+                            (r) =>
+                              String(r.code || '').trim().toLowerCase() === codeLower ||
+                              String(r.id || '').trim().toLowerCase() === codeLower
+                          )
+                        : null;
+                      if (!matchReq) return null;
+                      return (
+                        <button
+                          type="button"
+                          onClick={() => {
+                            const sb = parseSalaryRangeBounds(matchReq.salary, 0);
+                            const f = sb.hasSalary
+                              ? sb.max
+                              : matchReq.salaryBudgetCap && matchReq.salaryBudgetCap < 25000
+                              ? Number(matchReq.salaryBudgetCap)
+                              : sanitizeNumber(newPaymentForm.monthlyFee, 0);
+                            setNewPaymentForm((prev) => ({
+                              ...prev,
+                              studentName:
+                                matchReq.studentName && matchReq.studentName !== 'Student'
+                                  ? matchReq.studentName
+                                  : prev.studentName || 'Student',
+                              guardianName:
+                                matchReq.guardianName && matchReq.guardianName !== 'Guardian'
+                                  ? matchReq.guardianName
+                                  : prev.guardianName,
+                              guardianPhone:
+                                matchReq.contact && matchReq.contact !== 'Not Provided'
+                                  ? matchReq.contact
+                                  : prev.guardianPhone,
+                              studentClass: matchReq.className || prev.studentClass,
+                              educationMedium:
+                                matchReq.educationMedium && matchReq.educationMedium !== 'Any'
+                                  ? matchReq.educationMedium
+                                  : prev.educationMedium,
+                              subjects:
+                                matchReq.subjects && matchReq.subjects.length > 0
+                                  ? matchReq.subjects.join(', ')
+                                  : prev.subjects,
+                              area: matchReq.location || prev.area,
+                              monthlyFee: String(f),
+                              payableAmount: f,
+                            }));
+                            triggerToast(`${matchReq.code} রিকোয়েস্টের তথ্য পূরণ করা হয়েছে!`);
+                          }}
+                          title="Auto-fill tuition details from Request"
+                          className="px-2.5 py-2.5 rounded-xl bg-emerald-50 hover:bg-emerald-100 text-emerald-700 border border-emerald-200 font-extrabold whitespace-nowrap"
+                        >
+                          Fill
+                        </button>
+                      );
+                    })()}
+                  </div>
                 </div>
                 <div>
                   <label className="block font-bold text-slate-700 mb-1">
@@ -9441,10 +10150,25 @@ export default function App() {
                 </div>
               </div>
 
+              <div>
+                <label className="block font-bold text-slate-700 mb-1">
+                  Tutor University &amp; Dept.
+                </label>
+                <input
+                  type="text"
+                  value={newPaymentForm.tutorUniversity}
+                  onChange={(e) =>
+                    setNewPaymentForm({ ...newPaymentForm, tutorUniversity: e.target.value })
+                  }
+                  placeholder="e.g. Dhaka University (Physics)"
+                  className="w-full p-2.5 bg-slate-50 border border-slate-200 rounded-xl font-semibold"
+                />
+              </div>
+
               <div className="grid grid-cols-2 gap-3">
                 <div>
                   <label className="block font-bold text-slate-700 mb-1">
-                    Student Name
+                    Student Name *
                   </label>
                   <input
                     type="text"
@@ -9468,6 +10192,68 @@ export default function App() {
                     }
                     placeholder="e.g. Dhanmondi"
                     className="w-full p-2.5 bg-slate-50 border border-slate-200 rounded-xl font-semibold"
+                  />
+                </div>
+              </div>
+
+              <div className="grid grid-cols-2 gap-3">
+                <div>
+                  <label className="block font-bold text-slate-700 mb-1">
+                    Class / Grade
+                  </label>
+                  <input
+                    type="text"
+                    value={newPaymentForm.studentClass}
+                    onChange={(e) =>
+                      setNewPaymentForm({ ...newPaymentForm, studentClass: e.target.value })
+                    }
+                    placeholder="e.g. Class 9"
+                    className="w-full p-2.5 bg-slate-50 border border-slate-200 rounded-xl font-semibold"
+                  />
+                </div>
+                <div>
+                  <label className="block font-bold text-slate-700 mb-1">
+                    Subjects
+                  </label>
+                  <input
+                    type="text"
+                    value={newPaymentForm.subjects}
+                    onChange={(e) =>
+                      setNewPaymentForm({ ...newPaymentForm, subjects: e.target.value })
+                    }
+                    placeholder="e.g. Math, Physics"
+                    className="w-full p-2.5 bg-slate-50 border border-slate-200 rounded-xl font-semibold"
+                  />
+                </div>
+              </div>
+
+              <div className="grid grid-cols-2 gap-3">
+                <div>
+                  <label className="block font-bold text-slate-700 mb-1">
+                    Guardian Name
+                  </label>
+                  <input
+                    type="text"
+                    value={newPaymentForm.guardianName}
+                    onChange={(e) =>
+                      setNewPaymentForm({ ...newPaymentForm, guardianName: e.target.value })
+                    }
+                    placeholder="Optional"
+                    className="w-full p-2.5 bg-slate-50 border border-slate-200 rounded-xl font-semibold"
+                  />
+                </div>
+                <div>
+                  <label className="block font-bold text-slate-700 mb-1">
+                    Guardian Phone
+                  </label>
+                  <input
+                    type="text"
+                    value={newPaymentForm.guardianPhone}
+                    onChange={(e) =>
+                      setNewPaymentForm({ ...newPaymentForm, guardianPhone: e.target.value })
+                    }
+                    placeholder="01XXXXXXXXX"
+                    className="w-full p-2.5 bg-slate-50 border border-slate-200 rounded-xl font-mono"
                   />
                 </div>
               </div>
