@@ -3316,6 +3316,132 @@ export default function App() {
     setAddRequestModalOpen(true);
   };
 
+  // Auto-add a Tuition Booked request into Assigned Teachers (prevents duplicates by tuition code)
+  const autoAddBookedRequestToAssignedTeachers = async (req: TuitionRequest) => {
+    const codeKey = String(req.code || req.id || '').trim();
+    if (!codeKey) return false;
+    const codeLower = codeKey.toLowerCase();
+
+    // Skip if already present in local state
+    if (paymentRecords.some((p) => String(p.tuitionCode || '').trim().toLowerCase() === codeLower)) {
+      return false;
+    }
+
+    const client = getSupabaseClient();
+    if (client) {
+      // Double-check Supabase so we don't duplicate across reloads/tabs
+      const { data: existingRows } = await client
+        .from('assigned_teachers')
+        .select('id, code')
+        .ilike('code', codeKey)
+        .limit(1);
+      if (Array.isArray(existingRows) && existingRows.length > 0) {
+        return false;
+      }
+    }
+
+    const salBounds = parseSalaryRangeBounds(req.salary, 0);
+    const fee = salBounds.hasSalary
+      ? salBounds.max
+      : req.salaryBudgetCap && req.salaryBudgetCap < 25000
+      ? Number(req.salaryBudgetCap)
+      : 0;
+    const joinDate = new Date().toISOString().slice(0, 10);
+    const currentMonthPrefix = joinDate.slice(0, 7);
+    const cleanGuardianPhone =
+      req.contact && req.contact !== 'Not Provided'
+        ? formatBdPhoneNumbers(req.contact).localWithZero || req.contact.trim()
+        : '';
+
+    const packedUniversityMeta = [
+      req.guardianName && req.guardianName !== 'Guardian'
+        ? `[G_NAME:${req.guardianName.trim()}]`
+        : '',
+      cleanGuardianPhone ? `[G_PHONE:${cleanGuardianPhone}]` : '',
+      req.educationMedium && req.educationMedium !== 'Any'
+        ? `[MEDIUM:${req.educationMedium}]`
+        : '',
+      req.subjects && req.subjects.length > 0 ? `[SUBJ:${req.subjects.join(', ')}]` : '',
+      `[COMM_PCT:100]`,
+      `[PAYABLE:${fee}]`,
+      `[METHOD:bKash]`,
+      `[NOTE:Auto-added from Tuition Booked (${codeKey})]`,
+      req.preferredVarsity && req.preferredVarsity !== 'All Universities'
+        ? req.preferredVarsity
+        : '',
+    ]
+      .filter(Boolean)
+      .join(' • ');
+
+    const dbPayload = {
+      code: codeKey,
+      tutorName: 'Pending Tutor',
+      tutorPhone: '',
+      tutorUniversity: packedUniversityMeta,
+      studentName: req.studentName?.trim() || 'Student',
+      studentClass: req.className?.trim() || 'Class 9',
+      tuitionArea: req.location?.trim() || 'Dhaka',
+      joiningDate: joinDate,
+      isNewThisMonth: joinDate.startsWith(currentMonthPrefix),
+      monthlyFee: fee,
+      paidAmount: 0,
+      dueAmount: fee,
+      status: fee > 0 ? 'due' : 'paid',
+    };
+
+    if (client) {
+      const { data: insertedRows, error: err1 } = await client
+        .from(supabaseConfig.paymentsTableName)
+        .insert([dbPayload])
+        .select();
+      const payloadWithId =
+        Array.isArray(insertedRows) && insertedRows[0]?.id
+          ? { ...dbPayload, id: insertedRows[0].id }
+          : dbPayload;
+      const { error: err2 } = await client
+        .from('assigned_teachers')
+        .upsert([payloadWithId]);
+      if (err1 && err2) {
+        triggerToast(`Assigned Teachers Sync Error: ${err1.message}`);
+        return false;
+      }
+      await fetchPaymentsFromSupabase(true);
+    } else {
+      const localItem: PaymentRecord = {
+        id: Date.now(),
+        tuitionCode: codeKey,
+        tutorName: dbPayload.tutorName,
+        tutorPhone: '',
+        tutorUniversity:
+          req.preferredVarsity && req.preferredVarsity !== 'All Universities'
+            ? req.preferredVarsity
+            : '',
+        studentName: dbPayload.studentName,
+        guardianName:
+          req.guardianName && req.guardianName !== 'Guardian' ? req.guardianName.trim() : '',
+        guardianPhone: cleanGuardianPhone,
+        studentClass: dbPayload.studentClass,
+        educationMedium:
+          req.educationMedium && req.educationMedium !== 'Any'
+            ? req.educationMedium
+            : 'Bangla Medium',
+        subjects: (req.subjects || []).join(', '),
+        area: dbPayload.tuitionArea,
+        joiningDate: joinDate,
+        monthlyFee: fee,
+        commissionPercentage: 100,
+        payableAmount: fee,
+        paidAmount: 0,
+        dueAmount: fee,
+        paymentMethod: 'bKash',
+        paymentNote: `Auto-added from Tuition Booked (${codeKey})`,
+        status: fee > 0 ? 'Pending Due' : 'Fully Paid',
+      };
+      setPaymentRecords((prev) => [localItem, ...prev]);
+    }
+    return true;
+  };
+
   // Quick 1-click Tuition Status update directly from Requests page cards (writes to Supabase status column, falls back to note tag if column missing)
   const handleUpdateRequestStatus = async (req: TuitionRequest, newStatus: string) => {
     const normalizedStatus = getTuitionStatusMeta(newStatus).value;
@@ -3366,6 +3492,18 @@ export default function App() {
         await fetchRequestsFromSupabase(true);
         return;
       }
+    }
+    if (normalizedStatus === 'Tuition Booked') {
+      const added = await autoAddBookedRequestToAssignedTeachers({
+        ...req,
+        status: normalizedStatus,
+      });
+      triggerToast(
+        added
+          ? `${req.code} "Tuition Booked" — Assigned Teachers মেনুতে অটোমেটিক যুক্ত হয়েছে!`
+          : `${req.code} স্ট্যাটাস আপডেট হয়েছে: ${normalizedStatus}`
+      );
+      return;
     }
     triggerToast(`${req.code} স্ট্যাটাস আপডেট হয়েছে: ${normalizedStatus}`);
   };
@@ -3507,6 +3645,11 @@ export default function App() {
       setTuitionRequests((prev) => [item, ...prev]);
     }
 
+    let addedToAssigned = false;
+    if (statusVal === 'Tuition Booked') {
+      addedToAssigned = await autoAddBookedRequestToAssignedTeachers(item);
+    }
+
     setEditingRequestId(null);
     setNewRequestForm({
       ...initialRequestForm,
@@ -3514,7 +3657,9 @@ export default function App() {
     });
     setAddRequestModalOpen(false);
     triggerToast(
-      isEditing
+      addedToAssigned
+        ? `${reqCode} "Tuition Booked" — Assigned Teachers মেনুতে অটোমেটিক যুক্ত হয়েছে!`
+        : isEditing
         ? 'গার্ডিয়ান রিকোয়েস্ট আপডেট হয়েছে!'
         : 'নতুন গার্ডিয়ান রিকোয়েস্ট সুপাবেসে সংরক্ষিত হয়েছে!'
     );
