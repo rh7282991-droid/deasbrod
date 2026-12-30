@@ -1140,22 +1140,33 @@ const CANONICAL_AREA_MAP: Array<{ canonical: string; aliases: string[] }> = [
   },
   {
     canonical: 'Mohammadpur',
-    aliases: ['mohammadpur', 'muhammadpur', 'mohammodpur', 'mohamad pur', 'mohommudpur', 'মোহাম্মদপুর'],
+    aliases: [
+      'mohammadpur',
+      'mohammad pur',
+      'mohammedpur',
+      'mahammadpur',
+      'muhammadpur',
+      'mohammodpur',
+      'mohamad pur',
+      'mohamadpur',
+      'mohommudpur',
+      'মোহাম্মদপুর',
+    ],
   },
   { canonical: 'Lalbagh', aliases: ['lalbagh', 'lalbag', 'লালবাগ'] },
-  { canonical: 'Hazaribagh', aliases: ['hazaribagh', 'hazaribag', 'হাজারীবাগ', 'হাজারিবাগ'] },
+  { canonical: 'Hazaribagh', aliases: ['hazaribagh', 'hazaribag', 'hararibag', 'হাজারীবাগ', 'হাজারিবাগ'] },
   {
     canonical: 'Zigatola',
-    aliases: ['zigatola', 'jigatola', 'zigatala', 'jigatala', 'jigatoli', 'zigata', 'জিগাতলা'],
+    aliases: ['zigatola', 'jigatola', 'jhigatola', 'zigatala', 'jigatala', 'jigatoli', 'zigata', 'জিগাতলা'],
   },
-  { canonical: 'Kalabagan', aliases: ['kalabagan', 'kolabagan', 'kolabagam', 'কলাবাগান'] },
+  { canonical: 'Kalabagan', aliases: ['kalabagan', 'kalabaga', 'kolabagan', 'kolabagam', 'কলাবাগান'] },
   {
     canonical: 'BDR / Pilkhana',
     aliases: ['bdr', 'bdr gate', 'pilkhana', 'বিডিআর', 'বিডিআার', 'বিডিয়ার', 'পিলখানা'],
   },
   { canonical: 'New Market', aliases: ['new market', 'newmarket', 'নিউমার্কেট', 'নিউ মার্কেট'] },
   { canonical: 'Nilkhet', aliases: ['nilkhet', 'নীলক্ষেত'] },
-  { canonical: 'Shahbagh', aliases: ['shahbagh', 'shahbag', 'শাহবাগ'] },
+  { canonical: 'Shahbagh', aliases: ['shahbagh', 'shahbag', 'shahabag', 'শাহবাগ'] },
   { canonical: 'Farmgate', aliases: ['farmgate', 'framgate', 'ফার্মগেট'] },
   {
     canonical: 'Panthapath',
@@ -1175,8 +1186,9 @@ const CANONICAL_AREA_MAP: Array<{ canonical: string; aliases: string[] }> = [
   { canonical: 'Kazipara', aliases: ['kazipara', 'কাজীপাড়া'] },
   { canonical: 'Shewrapara', aliases: ['shewrapara', 'shrewpara', 'শেওড়াপাড়া'] },
   { canonical: 'Agargaon', aliases: ['agargaon', 'আগারগাঁও'] },
-  { canonical: 'Uttara', aliases: ['uttara', 'উত্তরা'] },
+  { canonical: 'Uttara', aliases: ['uttara', 'uttora', 'উত্তরা'] },
   { canonical: 'Badda', aliases: ['badda', 'middle badda', 'বাড্ডা'] },
+  { canonical: 'Shahjadpur', aliases: ['shahjadpur', 'shajadpur', 'শাহজাদপুর'] },
   { canonical: 'Aftabnagar', aliases: ['aftabnagar', 'aftab nagar', 'আফতাবনগর'] },
   { canonical: 'Gulshan', aliases: ['gulshan', 'গুলশান'] },
   { canonical: 'Banani', aliases: ['banani', 'বনানী'] },
@@ -1243,7 +1255,7 @@ const CANONICAL_AREA_MAP: Array<{ canonical: string; aliases: string[] }> = [
     canonical: 'Puran Dhaka',
     aliases: ['puran dhaka', 'old dhaka', 'old town', 'all puran dhaka', 'পুরান ঢাকা'],
   },
-  { canonical: 'Sutrapur', aliases: ['sutrapur', 'sutraphur', 'সূত্রাপুর'] },
+  { canonical: 'Sutrapur', aliases: ['sutrapur', 'suthrapur', 'sutraphur', 'সূত্রাপুর'] },
   {
     canonical: 'Bangshal',
     aliases: ['bangshal', 'bongshal', 'banshal', 'bogsal', 'বংশাল'],
@@ -1263,7 +1275,7 @@ const CANONICAL_AREA_MAP: Array<{ canonical: string; aliases: string[] }> = [
       'বকশিবাজার',
     ],
   },
-  { canonical: 'Chankharpool', aliases: ['chankharpool', 'chankharpul', 'চাঁনখারপুল', 'চানখারপুল'] },
+  { canonical: 'Chankharpool', aliases: ['chankharpool', 'chankharpul', 'chankarpul', 'চাঁনখারপুল', 'চানখারপুল'] },
   {
     canonical: 'Chawkbazar',
     aliases: ['chawkbazar', 'chawk bazar', 'chowkbazar', 'chowk bazar', 'chok bazer', 'chokbazer', 'চকবাজার'],
@@ -1279,7 +1291,7 @@ const CANONICAL_AREA_MAP: Array<{ canonical: string; aliases: string[] }> = [
   { canonical: 'Gandaria', aliases: ['gandaria', 'ganderia', 'gendaria', 'গেন্ডারিয়া'] },
   { canonical: 'Narinda', aliases: ['narinda', 'নারিন্দা'] },
   { canonical: 'Nawabpur', aliases: ['nawabpur', 'nababpur', 'nobabpur', 'নবাবপুর'] },
-  { canonical: 'Naya Bazar', aliases: ['naya bazar', 'noyabazar', 'noyabajar', 'নয়াবাজার'] },
+  { canonical: 'Naya Bazar', aliases: ['naya bazar', 'noyabazar', 'noyabajar', 'noyabzar', 'নয়াবাজার'] },
   { canonical: 'Nazimuddin Road', aliases: ['nazimuddin road', 'najimuddin road', 'nazimuddin raod', 'নাজিমউদ্দিন রোড'] },
   { canonical: 'Siddik Bazar', aliases: ['siddik bazar', 'siddiq bazer', 'সিদ্দিক বাজার'] },
   { canonical: 'Mahuttuli', aliases: ['mahuttuli', 'mahuttuly', 'mohotuuli', 'মাহুতটুলী'] },
@@ -1289,6 +1301,7 @@ const CANONICAL_AREA_MAP: Array<{ canonical: string; aliases: string[] }> = [
     aliases: ['satrauza', 'satrouja', 'satroja', 'satrowza', 'shatrawza', 'shatrowja', 'সতরওজা'],
   },
   { canonical: 'Dayaganj', aliases: ['dayaganj', 'doigonj', 'দয়াগঞ্জ'] },
+  { canonical: 'Dholaikhal', aliases: ['dholaikhal', 'dulaikhal', 'ধোলাইখাল'] },
   { canonical: 'Dolaipar', aliases: ['dolaipar', 'dholaipar', 'দোলাইপাড়', 'ধোলাইপাড়'] },
   { canonical: 'Sayedabad', aliases: ['sayedabad', 'saydabad', 'সায়দাবাদ'] },
   {
@@ -1329,7 +1342,7 @@ const CANONICAL_AREA_MAP: Array<{ canonical: string; aliases: string[] }> = [
   { canonical: 'Asad Gate', aliases: ['asad gate', 'আসাদ গেট'] },
   { canonical: 'Lalmatia', aliases: ['lalmatia', 'lalmatiya', 'লালমাটিয়া'] },
   { canonical: 'Sobhanbagh', aliases: ['sobhanbagh', 'sobhanbag', 'সোবহানবাগ'] },
-  { canonical: 'Shekhertek', aliases: ['shekhertek', 'শেখেরটেক'] },
+  { canonical: 'Shekhertek', aliases: ['shekhertek', 'sheikhertake', 'শেখেরটেক'] },
   { canonical: 'Dhaka Uddan', aliases: ['dhaka uddan', 'ঢাকা উদ্যান'] },
   { canonical: 'Bosila', aliases: ['bosila', 'boshila', 'bolisa', 'বসিলা'] },
   { canonical: 'Shukrabad', aliases: ['shukrabad', 'sukrabad', 'শুক্রাবাদ'] },
@@ -1719,8 +1732,8 @@ const UNIVERSITY_CATALOG: CatalogEntry[] = [
   { label: 'Central Women’s University (CWU)', aliases: ['cwu', "central woman's university", 'central womens university'] },
   { label: 'University of Scholars', aliases: ['university of scholars', 'ius'] },
   { label: 'Dhaka International University', aliases: ['dhaka international'] },
-  { label: 'Dhaka College', aliases: ['dhaka college', 'dhaka colleg', 'dc'] },
-  { label: 'Eden Mohila College', aliases: ['eden', 'eden mohila', 'eden college'] },
+  { label: 'Dhaka College', aliases: ['dhaka college', 'dhaka colleg', 'dhaka collage', 'dc'] },
+  { label: 'Eden Mohila College', aliases: ['eden', 'eden mohila', 'eden college', 'eden collage'] },
   { label: 'Govt. Titumir College', aliases: ['titumir', 'tc'] },
   { label: 'Kabi Nazrul Govt. College', aliases: ['kabi nazrul', 'kabi nozrul', 'kngc'] },
   {
@@ -1729,10 +1742,20 @@ const UNIVERSITY_CATALOG: CatalogEntry[] = [
   },
   {
     label: 'Begum Badrunnessa Govt. Girls College',
-    aliases: ['badrunnessa', 'bodrunnessa', 'bbggc'],
+    aliases: [
+      'badrunnessa',
+      'bodrunnessa',
+      'bodrunessa',
+      'bodrunessai',
+      'badrunnessagovtgirlscollege',
+      'bbggc',
+    ],
   },
   { label: 'Dhaka City College', aliases: ['dhaka city college', 'city college', 'dcc'] },
-  { label: 'National University (NU)', aliases: ['national university', 'nu', 'sbpgc'] },
+  {
+    label: 'National University (NU)',
+    aliases: ['national university', 'national univeralsity', 'nationl university', 'nu', 'sbpgc'],
+  },
   { label: 'KUET', aliases: ['kuet', 'khulna university of engineering'] },
   { label: 'RUET', aliases: ['ruet', 'rajshahi university of engineering'] },
   { label: 'CUET', aliases: ['cuet', 'chittagong university of engineering'] },
@@ -1742,26 +1765,38 @@ const UNIVERSITY_CATALOG: CatalogEntry[] = [
   { label: 'BUP', aliases: ['bup', 'bangladesh university of professionals', 'army iba'] },
   { label: 'MIST', aliases: ['mist', 'military institute'] },
   { label: 'IUT', aliases: ['iut', 'islamic university of technology'] },
-  { label: 'University of Asia Pacific (UAP)', aliases: ['uap', 'asia pacific'] },
+  { label: 'University of Asia Pacific (UAP)', aliases: ['uap', 'asia pacific', 'asis pasific'] },
   { label: 'Southeast University', aliases: ['southeast', 'seu'] },
   { label: 'Stamford University', aliases: ['stamford'] },
+  { label: 'State University of Bangladesh (SUB)', aliases: ['state university', 'sub'] },
   { label: 'World University of Bangladesh (WUB)', aliases: ['world university', 'wub'] },
   { label: 'Green University', aliases: ['green university', 'gub'] },
   { label: 'University of Development Alternative (UODA)', aliases: ['uoda', 'development alternative'] },
   { label: 'Islamic University (IU)', aliases: ['islamic university', 'iu'] },
   { label: 'BSMRSTU', aliases: ['bsmrstu', 'gopalganj', 'goapalganj', 'gopalgonj science'] },
   { label: 'HSTU (Hajee Mohammad Danesh)', aliases: ['hstu', 'hajee mohammad danesh'] },
+  { label: 'MBSTU', aliases: ['mbstu', 'mawlana bhashani'] },
+  { label: 'JSTU', aliases: ['jstu', 'jessore university'] },
+  { label: 'PSTU', aliases: ['pstu', 'patuakhali science'] },
+  { label: 'Begum Rokeya University (BRUR)', aliases: ['begum rokeya', 'brur'] },
   { label: 'Bangladesh Agricultural University (BAU)', aliases: ['bau', 'bangladesh agricultural university'] },
+  { label: 'Khulna University (KU)', aliases: ['khulna university'] },
+  { label: 'Comilla University (CoU)', aliases: ['comilla university', 'cumilla university', 'university of cumilla'] },
   { label: 'University of Chittagong (CU)', aliases: ['chittagong university', 'university of chittagong'] },
   { label: 'University of Rajshahi (RU)', aliases: ['rajshahi university', 'university of rajshahi', 'ru'] },
   { label: 'Sher-e-Bangla Agricultural University (SAU)', aliases: ['sher-e-bangla', 'sher e bangla', 'sau', 'sbau'] },
+  { label: 'City University', aliases: ['city university'] },
+  { label: 'UITS', aliases: ['uits', 'university of information technology'] },
+  { label: 'Sonargaon University', aliases: ['sonargaon university'] },
+  { label: 'Manarat International University', aliases: ['manarat'] },
+  { label: 'Presidency University', aliases: ['presidency university'] },
   { label: 'Bangladesh Medical College', aliases: ['bangladesh medical college', 'bmc'] },
   { label: 'Sir Salimullah Medical College (SSMC)', aliases: ['ssmc', 'salimullah medical'] },
   { label: 'Dhaka National Medical College (DNMC)', aliases: ['dnmc', 'dhaka national medical'] },
   { label: 'Green Life Medical College', aliases: ['green life medical'] },
   { label: 'Anwer Khan Modern Medical College', aliases: ['anwer khan'] },
   { label: 'MH Samorita Medical College', aliases: ['samorita medical'] },
-  { label: 'Dhaka Central University', aliases: ['dhaka central'] },
+  { label: 'Dhaka Central University', aliases: ['dhaka central', 'dhaka chantal'] },
 ];
 
 const DEPARTMENT_CATALOG: CatalogEntry[] = [
@@ -1846,6 +1881,20 @@ const matchesCatalogFilter = (
         val
       )
     ) {
+      return false;
+    }
+  }
+
+  // Prevent "Islamic University (IU)" from matching "Islamic University of Technology (IUT)"
+  if (selectedLabel === 'Islamic University (IU)') {
+    if (/\b(iut|islamic university of technology)\b/i.test(val)) {
+      return false;
+    }
+  }
+
+  // Prevent "Khulna University (KU)" from matching KUET
+  if (selectedLabel === 'Khulna University (KU)') {
+    if (/\b(kuet|engineering)\b/i.test(val)) {
       return false;
     }
   }
@@ -1978,19 +2027,68 @@ const AREA_SEARCH_PATTERNS = CANONICAL_AREA_MAP.flatMap((entry) =>
     .map((alias) => ({ entry, alias: alias.toLowerCase().trim() }))
 ).sort((a, b) => b.alias.length - a.alias.length);
 
-const matchesTutorSearchQuery = (t: Tutor, rawQuery: string): boolean => {
-  const qOriginal = rawQuery.toLowerCase().replace(/\s+/g, ' ').trim();
-  if (!qOriginal) return true;
+// Extract campus/location hint if a tutor wrote "UAP/Farmgate", "NSU/BANGSHAL", "BRAC/Badda"
+const getUniversityAreaSuffix = (rawUniversity: unknown): string => {
+  const s = String(rawUniversity || '');
+  if (!s.includes('/')) return '';
+  return s.split('/').slice(1).join(' ').toLowerCase().trim();
+};
 
-  // Quick direct literal match for phone numbers or exact full strings
-  const tAreaRaw = `${(t.preferredAreas || []).join(' ')} ${t.presentAddress || ''}`.toLowerCase();
-  const tutorCanonicalAreas = cleanAreasList([
-    ...(t.preferredAreas || []),
-    t.presentAddress || '',
-  ]).map((x) => x.toLowerCase());
-  const fullHay = `${t.name} ${t.university} ${t.department} ${t.presentAddress} ${t.phone} ${
-    t.educationBackground || ''
-  } ${(t.preferredAreas || []).join(' ')} ${(t.subjects || []).join(' ')} ${(
+const matchesTutorUniversity = (t: Tutor, uniLabel: string): boolean => {
+  if (matchesCatalogFilter(t.university, uniLabel, UNIVERSITY_CATALOG)) {
+    return true;
+  }
+  const uLower = String(t.university || '').trim().toLowerCase();
+  const addrLower = String(t.presentAddress || '').trim().toLowerCase();
+  if (
+    (!uLower || uLower === 'not specified' || uLower === 'no' || uLower === 'n/a') &&
+    addrLower
+  ) {
+    return matchesCatalogFilter(t.presentAddress, uniLabel, UNIVERSITY_CATALOG);
+  }
+  if (addrLower && /\bhall\b|\buniversity\b|\bcollege\b/i.test(addrLower)) {
+    return matchesCatalogFilter(t.presentAddress, uniLabel, UNIVERSITY_CATALOG);
+  }
+  return false;
+};
+
+interface TutorSearchMatchResult {
+  matches: boolean;
+  presentAddressMatched: boolean;
+  preferredAreaMatched: boolean;
+  universityMatched: boolean;
+  relevanceScore: number;
+}
+
+const getTutorSearchMatchResult = (
+  t: Tutor,
+  rawQuery: string
+): TutorSearchMatchResult => {
+  const qOriginal = rawQuery.toLowerCase().replace(/\s+/g, ' ').trim();
+  if (!qOriginal) {
+    return {
+      matches: true,
+      presentAddressMatched: false,
+      preferredAreaMatched: false,
+      universityMatched: false,
+      relevanceScore: 0,
+    };
+  }
+
+  const presentRaw = String(t.presentAddress || '').toLowerCase().trim();
+  const presentCanonical = cleanAreasList([t.presentAddress || '']).map((x) => x.toLowerCase());
+  const prefAreasRaw = `${(t.preferredAreas || []).join(' ')} ${getUniversityAreaSuffix(
+    t.university
+  )}`
+    .toLowerCase()
+    .trim();
+  const prefCanonical = cleanAreasList([...(t.preferredAreas || [])]).map((x) => x.toLowerCase());
+  const combinedAreaRaw = `${presentRaw} ${prefAreasRaw}`.trim();
+  const combinedCanonical = [...new Set([...presentCanonical, ...prefCanonical])];
+
+  const fullHay = `${t.presentAddress} ${(t.preferredAreas || []).join(' ')} ${t.university} ${
+    t.department
+  } ${t.name} ${t.phone} ${t.educationBackground || ''} ${(t.subjects || []).join(' ')} ${(
     t.classes || []
   ).join(' ')} ${t.salaryRange || ''} ${t.tuitionType || ''} ${t.preferredDays || ''}`
     .toLowerCase()
@@ -1998,15 +2096,14 @@ const matchesTutorSearchQuery = (t: Tutor, rawQuery: string): boolean => {
 
   const consumePattern = (text: string, alias: string): { matched: boolean; rest: string } => {
     const escaped = alias.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-    const isShortAscii = alias.length <= 4 && !/[\u0980-\u09FF]/.test(alias);
     const regex = /[\u0980-\u09FF]/.test(alias)
       ? new RegExp(escaped, 'gi')
-      : isShortAscii
-      ? new RegExp(`(^|[^a-z0-9])${escaped}([^a-z0-9]|$)`, 'gi')
       : new RegExp(`(^|[^a-z0-9])${escaped}([^a-z0-9]|$)`, 'gi');
     if (!regex.test(text)) return { matched: false, rest: text };
     const rest = text
-      .replace(regex, (m, p1, p2) => (/[\u0980-\u09FF]/.test(alias) ? ' ' : `${p1 || ' '} ${p2 || ' '}`))
+      .replace(regex, (_m, p1, p2) =>
+        /[\u0980-\u09FF]/.test(alias) ? ' ' : `${p1 || ' '} ${p2 || ' '}`
+      )
       .replace(/\s+/g, ' ')
       .trim();
     return { matched: true, rest };
@@ -2016,7 +2113,7 @@ const matchesTutorSearchQuery = (t: Tutor, rawQuery: string): boolean => {
   const matchedUniLabels = new Set<string>();
   const matchedAreaEntries: Array<{ canonical: string; aliases: string[] }> = [];
 
-  // 1. Extract universities first (longest aliases first, e.g., "dhaka university" before "du")
+  // 1. Extract universities first (longest aliases first, e.g. "dhaka university" before "dhaka")
   for (const pat of UNIVERSITY_SEARCH_PATTERNS) {
     if (!remaining) break;
     const res = consumePattern(remaining, pat.alias);
@@ -2026,7 +2123,7 @@ const matchesTutorSearchQuery = (t: Tutor, rawQuery: string): boolean => {
     }
   }
 
-  // 2. Extract canonical areas next (longest aliases first, e.g., "puran dhaka", "new market", "dhanmondi")
+  // 2. Extract canonical areas next (longest aliases first, e.g. "puran dhaka", "new market", "dhanmondi")
   for (const pat of AREA_SEARCH_PATTERNS) {
     if (!remaining) break;
     const res = consumePattern(remaining, pat.alias);
@@ -2039,36 +2136,101 @@ const matchesTutorSearchQuery = (t: Tutor, rawQuery: string): boolean => {
   }
 
   // 3. Require ALL extracted university filters to match
+  let universityMatched = false;
   for (const uniLabel of matchedUniLabels) {
-    if (!matchesCatalogFilter(t.university, uniLabel, UNIVERSITY_CATALOG)) {
-      return false;
+    if (!matchesTutorUniversity(t, uniLabel)) {
+      return {
+        matches: false,
+        presentAddressMatched: false,
+        preferredAreaMatched: false,
+        universityMatched: false,
+        relevanceScore: 0,
+      };
     }
+    universityMatched = true;
   }
 
   // 4. Require ALL extracted area filters to match across presentAddress & preferredAreas
+  let presentAddressMatched = false;
+  let preferredAreaMatched = false;
   for (const areaEntry of matchedAreaEntries) {
-    if (!matchesAreaTokenInText(areaEntry, tAreaRaw, tutorCanonicalAreas)) {
-      return false;
+    const inPresent = matchesAreaTokenInText(areaEntry, presentRaw, presentCanonical);
+    const inPref = matchesAreaTokenInText(areaEntry, prefAreasRaw, prefCanonical);
+    if (!inPresent && !inPref && !matchesAreaTokenInText(areaEntry, combinedAreaRaw, combinedCanonical)) {
+      return {
+        matches: false,
+        presentAddressMatched: false,
+        preferredAreaMatched: false,
+        universityMatched: false,
+        relevanceScore: 0,
+      };
     }
+    if (inPresent) presentAddressMatched = true;
+    if (inPref) preferredAreaMatched = true;
   }
 
-  // 5. Any leftover words (name, phone, dept, subject, custom address) must ALL appear in haystack
+  // 5. Any leftover words (custom address, name, phone, dept, subject) must ALL appear
+  let leftoverInPresent = false;
+  let leftoverInPref = false;
+  let leftoverInUni = false;
   if (remaining) {
     const tokens = remaining
       .split(/[\s,;/]+/)
       .map((w) => w.trim())
       .filter((w) => w.length >= 2 || /^\d$/.test(w));
     const fullCompact = fullHay.replace(/[^a-z0-9\u0980-\u09FF]/g, '');
+    const presentCompact = presentRaw.replace(/[^a-z0-9\u0980-\u09FF]/g, '');
+    const uniRaw = String(t.university || '').toLowerCase();
     for (const tok of tokens) {
       const tokCompact = tok.replace(/[^a-z0-9\u0980-\u09FF]/g, '');
       const hit =
         fullHay.includes(tok) || (tokCompact.length >= 5 && fullCompact.includes(tokCompact));
-      if (!hit) return false;
+      if (!hit) {
+        return {
+          matches: false,
+          presentAddressMatched: false,
+          preferredAreaMatched: false,
+          universityMatched: false,
+          relevanceScore: 0,
+        };
+      }
+      if (
+        presentRaw.includes(tok) ||
+        (tokCompact.length >= 5 && presentCompact.includes(tokCompact))
+      ) {
+        leftoverInPresent = true;
+      } else if (prefAreasRaw.includes(tok)) {
+        leftoverInPref = true;
+      } else if (uniRaw.includes(tok)) {
+        leftoverInUni = true;
+      }
     }
   }
 
-  return true;
+  const finalPresent = presentAddressMatched || leftoverInPresent;
+  const finalPref = preferredAreaMatched || leftoverInPref;
+  const finalUni = universityMatched || leftoverInUni;
+
+  // Address-FIRST, University-SECOND priority scoring
+  let relevanceScore = 0;
+  if (finalPresent) relevanceScore += 1000;
+  if (finalPref) relevanceScore += finalPresent ? 100 : 450;
+  if (finalUni) relevanceScore += 200;
+  if (presentRaw && presentRaw === qOriginal) relevanceScore += 150;
+  else if (presentRaw && presentRaw.startsWith(qOriginal)) relevanceScore += 80;
+  if (!finalPresent && !finalPref && !finalUni) relevanceScore += 50;
+
+  return {
+    matches: true,
+    presentAddressMatched: finalPresent,
+    preferredAreaMatched: finalPref,
+    universityMatched: finalUni,
+    relevanceScore,
+  };
 };
+
+const matchesTutorSearchQuery = (t: Tutor, rawQuery: string): boolean =>
+  getTutorSearchMatchResult(t, rawQuery).matches;
 
 // ============================================================================
 // MAIN APP COMPONENT
@@ -4257,209 +4419,257 @@ export default function App() {
     []
   );
 
-  // Matched & Filtered Tutors Calculation
+  // Matched & Filtered Tutors Calculation (Address-First -> University-Second ranking)
   const matchedTutors = useMemo(() => {
     const activeFilter = appliedRequirements;
+    const hasSearchQuery = Boolean(searchQuery.trim());
 
-    return tutors
-      .filter((t) => {
-        if (searchQuery.trim() && !matchesTutorSearchQuery(t, searchQuery)) {
+    const results: Array<{
+      tutor: Tutor;
+      addressTier: number; // 2 = presentAddress match, 1 = preferredAreas match, 0 = none
+      universityMatched: boolean;
+      searchRelevance: number;
+    }> = [];
+
+    for (const t of tutors) {
+      const searchMatch = hasSearchQuery
+        ? getTutorSearchMatchResult(t, searchQuery)
+        : {
+            matches: true,
+            presentAddressMatched: false,
+            preferredAreaMatched: false,
+            universityMatched: false,
+            relevanceScore: 0,
+          };
+      if (!searchMatch.matches) continue;
+
+      if (activeFilter.selectedClass && activeFilter.selectedClass !== 'All Classes') {
+        const classMatch = getTutorClassMatchResult(t.classes, activeFilter.selectedClass);
+        if (!classMatch.matches) continue;
+      }
+
+      if (
+        activeFilter.selectedEducationMedium &&
+        activeFilter.selectedEducationMedium !== 'Any' &&
+        activeFilter.selectedEducationMedium !== 'All Mediums'
+      ) {
+        const medMatch = getTutorEducationMediumMatch(t, activeFilter.selectedEducationMedium);
+        if (!medMatch.matches) continue;
+      }
+
+      if (activeFilter.selectedSubjects.length > 0) {
+        const tSub = `${(t.subjects || []).join(' ')} ${(t.classes || []).join(' ')} ${
+          t.department || ''
+        } ${t.bio || ''}`.toLowerCase();
+        const hasAny = activeFilter.selectedSubjects.some((s) => {
+          const sLower = s.toLowerCase().trim();
+          if (sLower.startsWith('all subjects')) {
+            return /\b(all|সব)\b/i.test(tSub) || (t.subjects || []).length >= 3;
+          }
+          const cleanSub = sLower.replace(/\(.*?\)/g, '').trim();
+          if (tSub.includes(cleanSub)) return true;
+          if (cleanSub === 'general math' || cleanSub === 'math') {
+            return /\b(math|maths|mathematics|g\.?\s*math|গণিত)\b/i.test(tSub);
+          }
+          if (cleanSub === 'higher math') {
+            return /\b(higher\s*math|h\.?\s*math|h-math|mathematics|উচ্চতর\s*গণিত)\b/i.test(tSub);
+          }
+          if (cleanSub === 'physics') {
+            return /\b(physics|phy|physic|পদার্থ)\b/i.test(tSub);
+          }
+          if (cleanSub === 'chemistry') {
+            return /\b(chemistry|chem|chamistry|chemistr|che|রসায়ন)\b/i.test(tSub);
+          }
+          if (cleanSub === 'biology') {
+            return /\b(biology|bio|biolog|botany|zoology|জীববিজ্ঞান)\b/i.test(tSub);
+          }
+          if (cleanSub === 'english') {
+            return /\b(english|eng|englis|ইংরেজি)\b/i.test(tSub);
+          }
+          if (cleanSub === 'bangla') {
+            return /\b(bangla|bengali|bangl|বাংলা)\b/i.test(tSub);
+          }
+          if (cleanSub === 'accounting') {
+            return /\b(accounting|acc|accountin|accunting|accoutinh|হিসাববিজ্ঞান)\b/i.test(tSub);
+          }
+          if (cleanSub === 'finance') {
+            return /\b(finance|fin|financ|financce|fiance|ফিন্যান্স)\b/i.test(tSub);
+          }
+          if (cleanSub === 'economics') {
+            return /\b(economics|economic|econ|অর্থনীতি)\b/i.test(tSub);
+          }
+          if (cleanSub === 'science') {
+            return /\b(science|general\s*science|g\.?\s*science|sci|বিজ্ঞান)\b/i.test(tSub);
+          }
+          if (cleanSub === 'ict') {
+            return /\b(ict|computer|cse|আইসিটি)\b/i.test(tSub);
+          }
           return false;
-        }
+        });
+        if (!hasAny) continue;
+      }
 
-        if (activeFilter.selectedClass && activeFilter.selectedClass !== 'All Classes') {
-          const classMatch = getTutorClassMatchResult(t.classes, activeFilter.selectedClass);
-          if (!classMatch.matches) return false;
-        }
+      if (activeFilter.preferredGender && activeFilter.preferredGender !== 'Any') {
+        const tGen = String(t.gender || '').trim().toLowerCase();
+        const targetGen = activeFilter.preferredGender.trim().toLowerCase();
+        if (tGen !== targetGen) continue;
+      }
 
+      let sidebarUniMatched = false;
+      if (
+        activeFilter.selectedUniversity &&
+        activeFilter.selectedUniversity !== 'All Universities'
+      ) {
+        if (!matchesTutorUniversity(t, activeFilter.selectedUniversity)) {
+          continue;
+        }
+        sidebarUniMatched = true;
+      }
+
+      if (
+        activeFilter.selectedDepartment &&
+        activeFilter.selectedDepartment !== 'All Departments'
+      ) {
         if (
-          activeFilter.selectedEducationMedium &&
-          activeFilter.selectedEducationMedium !== 'Any' &&
-          activeFilter.selectedEducationMedium !== 'All Mediums'
+          !matchesCatalogFilter(t.department, activeFilter.selectedDepartment, DEPARTMENT_CATALOG)
         ) {
-          const medMatch = getTutorEducationMediumMatch(t, activeFilter.selectedEducationMedium);
-          if (!medMatch.matches) return false;
+          continue;
         }
+      }
 
-        if (activeFilter.selectedSubjects.length > 0) {
-          const tSub = `${(t.subjects || []).join(' ')} ${(t.classes || []).join(' ')} ${
-            t.department || ''
-          } ${t.bio || ''}`.toLowerCase();
-          const hasAny = activeFilter.selectedSubjects.some((s) => {
-            const sLower = s.toLowerCase().trim();
-            if (sLower.startsWith('all subjects')) {
-              return /\b(all|সব)\b/i.test(tSub) || (t.subjects || []).length >= 3;
-            }
-            const cleanSub = sLower.replace(/\(.*?\)/g, '').trim();
-            if (tSub.includes(cleanSub)) return true;
-            if (cleanSub === 'general math' || cleanSub === 'math') {
-              return /\b(math|maths|mathematics|g\.?\s*math|গণিত)\b/i.test(tSub);
-            }
-            if (cleanSub === 'higher math') {
-              return /\b(higher\s*math|h\.?\s*math|h-math|mathematics|উচ্চতর\s*গণিত)\b/i.test(
-                tSub
-              );
-            }
-            if (cleanSub === 'physics') {
-              return /\b(physics|phy|physic|পদার্থ)\b/i.test(tSub);
-            }
-            if (cleanSub === 'chemistry') {
-              return /\b(chemistry|chem|chamistry|chemistr|che|রসায়ন)\b/i.test(tSub);
-            }
-            if (cleanSub === 'biology') {
-              return /\b(biology|bio|biolog|botany|zoology|জীববিজ্ঞান)\b/i.test(tSub);
-            }
-            if (cleanSub === 'english') {
-              return /\b(english|eng|englis|ইংরেজি)\b/i.test(tSub);
-            }
-            if (cleanSub === 'bangla') {
-              return /\b(bangla|bengali|bangl|বাংলা)\b/i.test(tSub);
-            }
-            if (cleanSub === 'accounting') {
-              return /\b(accounting|acc|accountin|accunting|accoutinh|হিসাববিজ্ঞান)\b/i.test(tSub);
-            }
-            if (cleanSub === 'finance') {
-              return /\b(finance|fin|financ|financce|fiance|ফিন্যান্স)\b/i.test(tSub);
-            }
-            if (cleanSub === 'economics') {
-              return /\b(economics|economic|econ|অর্থনীতি)\b/i.test(tSub);
-            }
-            if (cleanSub === 'science') {
-              return /\b(science|general\s*science|g\.?\s*science|sci|বিজ্ঞান)\b/i.test(tSub);
-            }
-            if (cleanSub === 'ict') {
-              return /\b(ict|computer|cse|আইসিটি)\b/i.test(tSub);
-            }
-            return false;
-          });
-          if (!hasAny) return false;
-        }
+      let sidebarAddressTier = 0;
+      if (activeFilter.selectedAreas.length > 0) {
+        const presentRaw = String(t.presentAddress || '').toLowerCase();
+        const presentCanonical = cleanAreasList([t.presentAddress || '']).map((x) =>
+          x.toLowerCase()
+        );
+        const prefRaw = `${(t.preferredAreas || []).join(' ')} ${getUniversityAreaSuffix(
+          t.university
+        )}`.toLowerCase();
+        const prefCanonical = cleanAreasList([...(t.preferredAreas || [])]).map((x) =>
+          x.toLowerCase()
+        );
 
-        if (activeFilter.preferredGender && activeFilter.preferredGender !== 'Any') {
-          const tGen = String(t.gender || '').trim().toLowerCase();
-          const targetGen = activeFilter.preferredGender.trim().toLowerCase();
-          if (tGen !== targetGen) {
-            return false;
-          }
-        }
+        const inPresent = activeFilter.selectedAreas.some((selectedArea) =>
+          matchesSelectedArea(presentCanonical, presentRaw, selectedArea)
+        );
+        const inPref = activeFilter.selectedAreas.some((selectedArea) =>
+          matchesSelectedArea(prefCanonical, prefRaw, selectedArea)
+        );
+        if (!inPresent && !inPref) continue;
+        sidebarAddressTier = inPresent ? 2 : 1;
+      }
 
-        if (
-          activeFilter.selectedUniversity &&
-          activeFilter.selectedUniversity !== 'All Universities'
-        ) {
-          if (
-            !matchesCatalogFilter(t.university, activeFilter.selectedUniversity, UNIVERSITY_CATALOG)
-          ) {
-            return false;
-          }
-        }
+      if (
+        activeFilter.tuitionType &&
+        activeFilter.tuitionType !== 'Any' &&
+        activeFilter.tuitionType !== 'All Types'
+      ) {
+        const tutorTypes = parseTutorTuitionTypes(t.tuitionType, t.bio);
+        if (!tutorTypes.has(activeFilter.tuitionType)) continue;
+      }
 
-        if (
-          activeFilter.selectedDepartment &&
-          activeFilter.selectedDepartment !== 'All Departments'
-        ) {
-          if (
-            !matchesCatalogFilter(t.department, activeFilter.selectedDepartment, DEPARTMENT_CATALOG)
-          ) {
-            return false;
-          }
+      if (
+        activeFilter.preferredDays &&
+        activeFilter.preferredDays !== 'Any' &&
+        activeFilter.preferredDays !== 'Any Days'
+      ) {
+        const targetDayMatch = activeFilter.preferredDays.match(/([1-7])/);
+        if (targetDayMatch) {
+          const targetDay = parseInt(targetDayMatch[1], 10);
+          const tutorDays = parseTutorPreferredDays(t.preferredDays, t.bio);
+          if (tutorDays.size > 0 && !tutorDays.has(targetDay)) continue;
         }
+      }
 
-        if (activeFilter.selectedAreas.length > 0) {
-          const tutorCanonicalAreas = cleanAreasList([
-            ...(t.preferredAreas || []),
-            t.presentAddress,
-          ]).map((x) => x.toLowerCase());
-          const tAreaRaw = `${(t.preferredAreas || []).join(' ')} ${t.presentAddress}`.toLowerCase();
+      const searchAddressTier = searchMatch.presentAddressMatched
+        ? 2
+        : searchMatch.preferredAreaMatched
+        ? 1
+        : 0;
+      const addressTier = Math.max(sidebarAddressTier, searchAddressTier);
+      const universityMatched = sidebarUniMatched || searchMatch.universityMatched;
 
-          const hasArea = activeFilter.selectedAreas.some((selectedArea) =>
-            matchesSelectedArea(tutorCanonicalAreas, tAreaRaw, selectedArea)
-          );
-          if (!hasArea) return false;
-        }
+      let score = 55;
+      const bounds = parseSalaryRangeBounds(t.salaryRange, t.expectedSalary);
+      if (addressTier === 2) score += 24;
+      else if (addressTier === 1) score += 14;
+      if (universityMatched) score += 10;
+      if (activeFilter.selectedClass && activeFilter.selectedClass !== 'All Classes') {
+        const classMatch = getTutorClassMatchResult(t.classes, activeFilter.selectedClass);
+        score += classMatch.specificityBonus;
+      }
+      if (
+        activeFilter.selectedEducationMedium &&
+        activeFilter.selectedEducationMedium !== 'Any' &&
+        activeFilter.selectedEducationMedium !== 'All Mediums'
+      ) {
+        const medMatch = getTutorEducationMediumMatch(t, activeFilter.selectedEducationMedium);
+        score += medMatch.bonus;
+      }
+      if (activeFilter.selectedSubjects.length > 0) score += 10;
+      if (
+        activeFilter.tuitionType &&
+        activeFilter.tuitionType !== 'Any' &&
+        activeFilter.tuitionType !== 'All Types'
+      ) {
+        score += 4;
+      }
+      if (
+        activeFilter.preferredDays &&
+        activeFilter.preferredDays !== 'Any' &&
+        activeFilter.preferredDays !== 'Any Days'
+      ) {
+        score += 6;
+      }
 
-        if (
-          activeFilter.tuitionType &&
-          activeFilter.tuitionType !== 'Any' &&
-          activeFilter.tuitionType !== 'All Types'
-        ) {
-          const tutorTypes = parseTutorTuitionTypes(t.tuitionType, t.bio);
-          if (!tutorTypes.has(activeFilter.tuitionType)) {
-            return false;
-          }
-        }
-
-        if (
-          activeFilter.preferredDays &&
-          activeFilter.preferredDays !== 'Any' &&
-          activeFilter.preferredDays !== 'Any Days'
-        ) {
-          const targetDayMatch = activeFilter.preferredDays.match(/([1-7])/);
-          if (targetDayMatch) {
-            const targetDay = parseInt(targetDayMatch[1], 10);
-            const tutorDays = parseTutorPreferredDays(t.preferredDays, t.bio);
-            // If tutor explicitly specified days, require targetDay; if Negotiable (empty set), allow them
-            if (tutorDays.size > 0 && !tutorDays.has(targetDay)) {
-              return false;
-            }
-          }
-        }
-
-        return true;
-      })
-      .map((t) => {
-        let score = 60;
-        const bounds = parseSalaryRangeBounds(t.salaryRange, t.expectedSalary);
-        if (activeFilter.selectedClass && activeFilter.selectedClass !== 'All Classes') {
-          const classMatch = getTutorClassMatchResult(t.classes, activeFilter.selectedClass);
-          score += classMatch.specificityBonus;
-        }
-        if (
-          activeFilter.selectedEducationMedium &&
-          activeFilter.selectedEducationMedium !== 'Any' &&
-          activeFilter.selectedEducationMedium !== 'All Mediums'
-        ) {
-          const medMatch = getTutorEducationMediumMatch(t, activeFilter.selectedEducationMedium);
-          score += medMatch.bonus;
-        }
-        if (activeFilter.selectedAreas.length > 0) score += 18;
-        if (activeFilter.selectedSubjects.length > 0) score += 12;
-        if (activeFilter.selectedUniversity !== 'All Universities') score += 5;
-        if (
-          activeFilter.tuitionType &&
-          activeFilter.tuitionType !== 'Any' &&
-          activeFilter.tuitionType !== 'All Types'
-        ) {
-          score += 5;
-        }
-        if (
-          activeFilter.preferredDays &&
-          activeFilter.preferredDays !== 'Any' &&
-          activeFilter.preferredDays !== 'Any Days'
-        ) {
-          score += 8;
-        }
-        return {
+      results.push({
+        tutor: {
           ...t,
           salaryMin: bounds.min,
           salaryMax: bounds.max,
           hasSalary: bounds.hasSalary,
           matchScore: Math.min(99, score),
-        };
-      })
-      .sort((a, b) => {
-        if ((b.matchScore || 0) !== (a.matchScore || 0)) {
-          return (b.matchScore || 0) - (a.matchScore || 0);
-        }
-        return 0;
+        },
+        addressTier,
+        universityMatched,
+        searchRelevance: searchMatch.relevanceScore,
       });
+    }
+
+    return results
+      .sort((a, b) => {
+        // 1. Address Priority (Present Address > Preferred Areas > None)
+        if (b.addressTier !== a.addressTier) return b.addressTier - a.addressTier;
+        // 2. University Priority
+        if (b.universityMatched !== a.universityMatched) {
+          return Number(b.universityMatched) - Number(a.universityMatched);
+        }
+        // 3. Search Bar Relevance
+        if (b.searchRelevance !== a.searchRelevance) return b.searchRelevance - a.searchRelevance;
+        // 4. Overall Match Score
+        return (b.tutor.matchScore || 0) - (a.tutor.matchScore || 0);
+      })
+      .map((item) => item.tutor);
   }, [tutors, searchQuery, appliedRequirements]);
 
-  // Filtered Tutor Pool (smart search across name, address/area, university aliases, dept, phone, subject)
+  // Filtered Tutor Pool (Address-First -> University-Second smart search & sorting)
   const filteredPoolTutors = useMemo(() => {
     const q = searchQuery.trim();
     if (!q) return tutors;
-    return tutors.filter((t) => matchesTutorSearchQuery(t, q));
+    return tutors
+      .map((t) => ({ tutor: t, res: getTutorSearchMatchResult(t, q) }))
+      .filter((item) => item.res.matches)
+      .sort((a, b) => {
+        const aAddr = a.res.presentAddressMatched ? 2 : a.res.preferredAreaMatched ? 1 : 0;
+        const bAddr = b.res.presentAddressMatched ? 2 : b.res.preferredAreaMatched ? 1 : 0;
+        if (bAddr !== aAddr) return bAddr - aAddr;
+        if (b.res.universityMatched !== a.res.universityMatched) {
+          return Number(b.res.universityMatched) - Number(a.res.universityMatched);
+        }
+        return b.res.relevanceScore - a.res.relevanceScore;
+      })
+      .map((item) => item.tutor);
   }, [tutors, searchQuery]);
 
   // Filtered Guardian Requests (searches by code, status, student, guardian, location, class, varsity, department, gender, type, contact, subjects, notes)
@@ -5086,7 +5296,7 @@ export default function App() {
                       type="text"
                       value={searchQuery}
                       onChange={(e) => setSearchQuery(e.target.value)}
-                      placeholder="Search address, university, name..."
+                      placeholder="Search address first, university, name..."
                       className="pl-9 pr-8 py-2 text-xs bg-slate-50 border border-slate-200 rounded-full focus:bg-white focus:outline-none focus:ring-2 focus:ring-emerald-500 w-full"
                     />
                     {searchQuery && (
@@ -5175,7 +5385,7 @@ export default function App() {
                     type="text"
                     value={searchQuery}
                     onChange={(e) => setSearchQuery(e.target.value)}
-                    placeholder="Search address, university, name..."
+                    placeholder="Search address first, university, name..."
                     className="pl-9 pr-8 py-2 text-xs bg-slate-100 border border-slate-200 rounded-xl focus:bg-white focus:outline-none focus:ring-2 focus:ring-emerald-500 w-full"
                   />
                   {searchQuery && (
@@ -5512,6 +5722,7 @@ export default function App() {
                       setRequirements(resetObj);
                       setAppliedRequirements(resetObj);
                       setManualLocationQuery('');
+                      setSearchQuery('');
                       triggerToast('সকল ফিল্টার রিসেট করা হয়েছে!');
                     }}
                     className="text-xs font-semibold text-slate-400 hover:text-rose-600 transition"
@@ -5773,11 +5984,21 @@ export default function App() {
                     {manualLocationQuery.trim().length > 0 && (
                       <div className="mt-1.5 max-h-40 overflow-y-auto bg-white border border-slate-200 rounded-2xl shadow-lg divide-y divide-slate-100 z-20">
                         {uniqueAreas
-                          .filter(
-                            (a) =>
-                              a.toLowerCase().includes(manualLocationQuery.trim().toLowerCase()) &&
-                              !requirements.selectedAreas.includes(a)
-                          )
+                          .filter((a) => {
+                            if (requirements.selectedAreas.includes(a)) return false;
+                            const qLower = manualLocationQuery.trim().toLowerCase();
+                            if (a.toLowerCase().includes(qLower)) return true;
+                            const normTyped = normalizeSingleAreaToken(manualLocationQuery.trim());
+                            if (normTyped && a.toLowerCase() === normTyped.toLowerCase()) {
+                              return true;
+                            }
+                            const entry = CANONICAL_AREA_MAP.find(
+                              (c) => c.canonical.toLowerCase() === a.toLowerCase()
+                            );
+                            return entry
+                              ? entry.aliases.some((al) => al.toLowerCase().includes(qLower))
+                              : false;
+                          })
                           .slice(0, 8)
                           .map((suggestion) => (
                             <button
